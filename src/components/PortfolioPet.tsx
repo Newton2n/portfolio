@@ -2,6 +2,10 @@
 
 import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
+import {
+  PET_SOUND_CHANGE_EVENT,
+  PET_SOUND_PREFERENCE_KEY,
+} from "@/lib/pet-sound";
 
 /**
  * PortfolioPet
@@ -30,6 +34,13 @@ const INTERACTION_VOICES = [
   { phrase: "Boop!", audioSource: "greeting-boop.mp3" },
   { phrase: "Catch me if you can!", audioSource: "idle-catch-me.mp3" },
 ] as const;
+
+const DRAG_VOICES = [
+  { phrase: "Wheeee! I'm falling!", audioSource: "falling-wheeee.mp3" },
+  { phrase: "Whoa! So fast!", audioSource: "scroll-whoa.mp3" },
+] as const;
+
+const PET_VOICE_VOLUME = 0.1;
 
 // Different easing per axis bends the straight line into a soft curve.
 const X_EASINGS = [
@@ -330,6 +341,29 @@ export default function PortfolioPet() {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const lastInteractionVoiceAtRef = useRef(Number.NEGATIVE_INFINITY);
   const interactionVoiceIndexRef = useRef(0);
+  const dragVoiceIndexRef = useRef(0);
+  const soundEnabledRef = useRef(true);
+
+  useEffect(() => {
+    let enabled = true;
+    try {
+      enabled = window.localStorage.getItem(PET_SOUND_PREFERENCE_KEY) !== "muted";
+    } catch (error) {
+      console.error("Could not read the pet sound preference.", error);
+    }
+    soundEnabledRef.current = enabled;
+
+    const onSoundPreferenceChange = (event: Event) => {
+      const nextEnabled = (event as CustomEvent<boolean>).detail;
+      if (typeof nextEnabled !== "boolean") return;
+
+      soundEnabledRef.current = nextEnabled;
+      if (!nextEnabled) audioRef.current?.pause();
+    };
+    window.addEventListener(PET_SOUND_CHANGE_EVENT, onSoundPreferenceChange);
+    return () =>
+      window.removeEventListener(PET_SOUND_CHANGE_EVENT, onSoundPreferenceChange);
+  }, []);
 
   useEffect(() => {
     const root = rootRef.current;
@@ -365,7 +399,20 @@ export default function PortfolioPet() {
     let greetTimer: ReturnType<typeof setTimeout> | undefined;
     let voiceReactTimer: ReturnType<typeof setTimeout> | undefined;
     let voiceBubbleTimer: ReturnType<typeof setTimeout> | undefined;
+    let dropTimer: ReturnType<typeof setTimeout> | undefined;
+    let clickSuppressTimer: ReturnType<typeof setTimeout> | undefined;
     let greeting = false;
+    let dragging = false;
+    let suppressNextClick = false;
+    let pointerSession:
+      | {
+          pointerId: number;
+          startX: number;
+          startY: number;
+          offsetX: number;
+          offsetY: number;
+        }
+      | undefined;
     let hoverArmed = true;
     let lastPointerMoveAt = Number.NEGATIVE_INFINITY;
     let lastGreetEnd = 0;
@@ -491,16 +538,24 @@ export default function PortfolioPet() {
       hideVoiceBubbleAfter(1800);
     }
 
-    function playInteractionVoice() {
+    function playVoice(
+      voice: (typeof INTERACTION_VOICES)[number] | (typeof DRAG_VOICES)[number],
+      bypassCooldown = false,
+    ) {
+      const soundEnabled = soundEnabledRef.current;
       const now = performance.now();
-      if (now - lastInteractionVoiceAtRef.current < 2000) return;
-      lastInteractionVoiceAtRef.current = now;
-
-      const voice = INTERACTION_VOICES[interactionVoiceIndexRef.current];
-      interactionVoiceIndexRef.current =
-        (interactionVoiceIndexRef.current + 1) % INTERACTION_VOICES.length;
+      if (
+        soundEnabled &&
+        !bypassCooldown &&
+        now - lastInteractionVoiceAtRef.current < 2000
+      ) {
+        return;
+      }
 
       showVoiceReaction(voice.phrase);
+      if (!soundEnabled) return;
+
+      lastInteractionVoiceAtRef.current = now;
       try {
         let player = audioRef.current;
         if (!player) {
@@ -509,7 +564,6 @@ export default function PortfolioPet() {
           audioRef.current = player;
         }
 
-        player.volume = 0.3;
         player.pause();
         player.onended = () => hideVoiceBubbleAfter(300);
         player.src = `/sounds/pet-voices/${voice.audioSource}`;
@@ -518,6 +572,7 @@ export default function PortfolioPet() {
         } catch {
           // Ignore: some browsers refuse seeking before metadata is ready.
         }
+        player.volume = PET_VOICE_VOLUME;
         const result = player.play();
         if (result && typeof result.catch === "function") {
           result.catch(() => {
@@ -528,6 +583,27 @@ export default function PortfolioPet() {
         // Audio is optional; never let it break the greeting animation.
       }
 
+    }
+
+    function playInteractionVoice() {
+      if (
+        soundEnabledRef.current &&
+        performance.now() - lastInteractionVoiceAtRef.current < 2000
+      ) {
+        return;
+      }
+
+      const voice = INTERACTION_VOICES[interactionVoiceIndexRef.current];
+      interactionVoiceIndexRef.current =
+        (interactionVoiceIndexRef.current + 1) % INTERACTION_VOICES.length;
+      playVoice(voice, true);
+    }
+
+    function playDragVoice() {
+      const voice = DRAG_VOICES[dragVoiceIndexRef.current];
+      dragVoiceIndexRef.current =
+        (dragVoiceIndexRef.current + 1) % DRAG_VOICES.length;
+      playVoice(voice, true);
     }
 
     function clearGreetTimer() {
@@ -547,7 +623,7 @@ export default function PortfolioPet() {
     }
 
     function greet() {
-      if (tabHidden) return;
+      if (tabHidden || dragging) return;
 
       playInteractionVoice();
       if (greeting) return;
@@ -595,8 +671,128 @@ export default function PortfolioPet() {
       moveTimer = setTimeout(nextMove, rand(850, 1400));
     }
 
+    function resumeAfterDrag() {
+      if (tabHidden || reduced) {
+        rootEl.dataset.act = "rest";
+        rootEl.dataset.expr = "normal";
+        return;
+      }
+
+      moving = false;
+      lastScrollY = window.scrollY;
+      lastScrollTime = performance.now();
+      rootEl.dataset.act = "look";
+      rootEl.dataset.expr = "curious";
+      moveTimer = setTimeout(nextMove, rand(900, 1500));
+      scheduleFormChange();
+    }
+
+    function stopDrag() {
+      if (!dragging) return;
+      dragging = false;
+      rootEl.removeAttribute("data-dragging");
+      xEl.style.transition = "";
+      yEl.style.transition = "";
+      rootEl.dataset.expr = "normal";
+      rootEl.dataset.dropBounce = "true";
+
+      if (dropTimer !== undefined) clearTimeout(dropTimer);
+      dropTimer = setTimeout(() => {
+        dropTimer = undefined;
+        rootEl.removeAttribute("data-drop-bounce");
+        resumeAfterDrag();
+      }, 480);
+    }
+
+    function onActorPointerDown(e: PointerEvent) {
+      if (
+        tabHidden ||
+        !e.isPrimary ||
+        (e.pointerType === "mouse" && e.button !== 0) ||
+        pointerSession
+      ) {
+        return;
+      }
+
+      const bounds = actorEl.getBoundingClientRect();
+      pointerSession = {
+        pointerId: e.pointerId,
+        startX: e.clientX,
+        startY: e.clientY,
+        offsetX: e.clientX - bounds.left,
+        offsetY: e.clientY - bounds.top,
+      };
+      actorEl.setPointerCapture(e.pointerId);
+    }
+
+    function onActorPointerMove(e: PointerEvent) {
+      const session = pointerSession;
+      if (!session || session.pointerId !== e.pointerId) return;
+
+      if (!dragging) {
+        if (Math.hypot(e.clientX - session.startX, e.clientY - session.startY) < 5) {
+          return;
+        }
+
+        clearTimers();
+        clearGreetTimer();
+        stopGreeting();
+        freezePosition();
+        ensureBubbleRoom();
+        session.offsetX = e.clientX - pos.x;
+        session.offsetY = e.clientY - pos.y;
+        dragging = true;
+        rootEl.dataset.dragging = "true";
+        rootEl.dataset.expr = "happy";
+        rootEl.dataset.act = "rest";
+        xEl.style.transition = "transform 45ms linear";
+        yEl.style.transition = "transform 45ms linear";
+        playDragVoice();
+      }
+
+      e.preventDefault();
+      const bounds = getPetBounds(petSize());
+      pos = {
+        x: clamp(e.clientX - session.offsetX, bounds.minX, bounds.maxX),
+        y: clamp(e.clientY - session.offsetY, bounds.minY, bounds.maxY),
+      };
+      xEl.style.transform = `translate3d(${pos.x.toFixed(1)}px, 0, 0)`;
+      yEl.style.transform = `translate3d(0, ${pos.y.toFixed(1)}px, 0)`;
+    }
+
+    function endPointerSession(e: PointerEvent, cancelled: boolean) {
+      if (!pointerSession || pointerSession.pointerId !== e.pointerId) return;
+
+      const wasDragging = dragging;
+      pointerSession = undefined;
+      if (actorEl.hasPointerCapture(e.pointerId)) {
+        actorEl.releasePointerCapture(e.pointerId);
+      }
+
+      if (wasDragging) {
+        stopDrag();
+        if (!cancelled) {
+          suppressNextClick = true;
+          if (clickSuppressTimer !== undefined) clearTimeout(clickSuppressTimer);
+          clickSuppressTimer = setTimeout(() => {
+            clickSuppressTimer = undefined;
+            suppressNextClick = false;
+          }, 0);
+        }
+      }
+    }
+
+    function onActorPointerUp(e: PointerEvent) {
+      endPointerSession(e, false);
+    }
+
+    function onActorPointerCancel(e: PointerEvent) {
+      endPointerSession(e, true);
+    }
+
     function onActorEnter(e: PointerEvent) {
       if (e.pointerType === "touch") return;
+      if (dragging) return;
       if (!hoverArmed) return;
       if (greeting) return;
       if (performance.now() - lastGreetEnd < 900) return;
@@ -606,6 +802,7 @@ export default function PortfolioPet() {
 
     function onActorLeave(e: PointerEvent) {
       if (e.pointerType === "touch") return;
+      if (dragging) return;
       // Wandering under a stationary cursor should not retrigger greetings.
       hoverArmed = performance.now() - lastPointerMoveAt < 120;
     }
@@ -615,6 +812,16 @@ export default function PortfolioPet() {
     }
 
     function onActorClick() {
+      if (suppressNextClick) {
+        suppressNextClick = false;
+        if (clickSuppressTimer !== undefined) {
+          clearTimeout(clickSuppressTimer);
+          clickSuppressTimer = undefined;
+        }
+        return;
+      }
+      if (dragging) return;
+
       // Touch taps, deliberate mouse clicks and keyboard activation.
       greet();
     }
@@ -777,7 +984,7 @@ export default function PortfolioPet() {
       lastScrollY = currentY;
       lastScrollTime = now;
 
-      if (deltaY !== 0 && !reduced && !tabHidden && !greeting) {
+      if (deltaY !== 0 && !reduced && !tabHidden && !greeting && !dragging) {
         pendingScrollDirection = deltaY > 0 ? "down" : "up";
         pendingScrollIntensity = clamp(
           Math.abs(deltaY) / elapsed / 1.8,
@@ -807,6 +1014,12 @@ export default function PortfolioPet() {
         const b = getPetBounds(size);
         const nx = clamp(pos.x, b.minX, b.maxX);
         const ny = clamp(pos.y, b.minY, b.maxY);
+        if (dragging) {
+          pos = { x: nx, y: ny };
+          xEl.style.transform = `translate3d(${nx.toFixed(1)}px, 0, 0)`;
+          yEl.style.transform = `translate3d(0, ${ny.toFixed(1)}px, 0)`;
+          return;
+        }
         const moved = Math.abs(nx - pos.x) > 0.5 || Math.abs(ny - pos.y) > 0.5;
 
         if (moved) {
@@ -837,6 +1050,21 @@ export default function PortfolioPet() {
       tabHidden = document.hidden;
 
       if (tabHidden) {
+        if (pointerSession) {
+          if (actorEl.hasPointerCapture(pointerSession.pointerId)) {
+            actorEl.releasePointerCapture(pointerSession.pointerId);
+          }
+          pointerSession = undefined;
+        }
+        dragging = false;
+        rootEl.removeAttribute("data-dragging");
+        rootEl.removeAttribute("data-drop-bounce");
+        xEl.style.transition = "";
+        yEl.style.transition = "";
+        if (dropTimer !== undefined) {
+          clearTimeout(dropTimer);
+          dropTimer = undefined;
+        }
         stopGreeting();
         hoverArmed = true;
         if (reduced) {
@@ -908,6 +1136,10 @@ export default function PortfolioPet() {
     reducedQuery.addEventListener("change", onReducedChange);
     actorEl.addEventListener("pointerenter", onActorEnter);
     actorEl.addEventListener("pointerleave", onActorLeave);
+    actorEl.addEventListener("pointerdown", onActorPointerDown);
+    actorEl.addEventListener("pointermove", onActorPointerMove);
+    actorEl.addEventListener("pointerup", onActorPointerUp);
+    actorEl.addEventListener("pointercancel", onActorPointerCancel);
     actorEl.addEventListener("click", onActorClick);
     window.addEventListener("pointermove", onPointerMove, { passive: true });
 
@@ -917,15 +1149,29 @@ export default function PortfolioPet() {
       clearTimers();
       clearGreetTimer();
       if (resizeTimer !== undefined) clearTimeout(resizeTimer);
+      if (dropTimer !== undefined) clearTimeout(dropTimer);
+      if (clickSuppressTimer !== undefined) clearTimeout(clickSuppressTimer);
+      if (
+        pointerSession &&
+        actorEl.hasPointerCapture(pointerSession.pointerId)
+      ) {
+        actorEl.releasePointerCapture(pointerSession.pointerId);
+      }
       window.removeEventListener("resize", onResize);
       window.removeEventListener("scroll", onScroll);
       document.removeEventListener("visibilitychange", onVisibility);
       reducedQuery.removeEventListener("change", onReducedChange);
       actorEl.removeEventListener("pointerenter", onActorEnter);
       actorEl.removeEventListener("pointerleave", onActorLeave);
+      actorEl.removeEventListener("pointerdown", onActorPointerDown);
+      actorEl.removeEventListener("pointermove", onActorPointerMove);
+      actorEl.removeEventListener("pointerup", onActorPointerUp);
+      actorEl.removeEventListener("pointercancel", onActorPointerCancel);
       actorEl.removeEventListener("click", onActorClick);
       window.removeEventListener("pointermove", onPointerMove);
       rootEl.removeAttribute("data-greeting");
+      rootEl.removeAttribute("data-dragging");
+      rootEl.removeAttribute("data-drop-bounce");
       if (audioRef.current) {
         try {
           audioRef.current.pause();
