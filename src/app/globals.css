@@ -23,3 +23,623 @@ html, body {
   overflow-x: hidden;
   transition: background-color 0.2s, color 0.2s;
 }
+
+/*
+ * Portfolio pet
+ * A tiny wandering digital pet rendered in a fixed, click-through layer.
+ * It never affects layout (position: fixed, pointer-events: none), sits
+ * above page backgrounds/content but below the header and modals (z-50).
+ * Movement, wandering and relocation are driven by transforms + transitions.
+ */
+.portfolio-pet {
+  --pet-size: 1.5rem; /* 24px on mobile */
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  overflow: hidden;
+  pointer-events: none;
+  user-select: none;
+  opacity: 0;
+  transition: opacity 0.6s ease;
+}
+
+.portfolio-pet[data-ready="true"] {
+  opacity: 1;
+}
+
+@media (min-width: 40rem) {
+  .portfolio-pet {
+    --pet-size: 1.625rem; /* 26px */
+  }
+}
+
+@media (min-width: 64rem) {
+  .portfolio-pet {
+    --pet-size: 1.75rem; /* 28px */
+  }
+}
+
+/* Two independent axes with different easings create a gentle curved path */
+.pet-axis-x {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--pet-size);
+  height: var(--pet-size);
+  transition: transform 4s cubic-bezier(0.37, 0.06, 0.3, 1);
+  will-change: transform;
+}
+
+.pet-axis-y {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  transition: transform 4s cubic-bezier(0.18, 0.62, 0.3, 1);
+  will-change: transform;
+}
+
+/* Soft ground shadow that breathes with the character */
+.pet-shadow {
+  position: absolute;
+  left: 50%;
+  bottom: 1px;
+  width: 38%;
+  height: 5%;
+  margin-left: -19%;
+  border-radius: 9999px;
+  background: rgb(40 40 38 / 0.1);
+  filter: blur(1.2px);
+  transform-origin: center;
+  animation: pet-shadow-pulse 2.6s ease-in-out infinite alternate;
+}
+
+.dark .pet-shadow {
+  background: rgb(220 220 214 / 0.12);
+}
+
+@keyframes pet-shadow-pulse {
+  from {
+    transform: scaleX(1);
+    opacity: 0.9;
+  }
+  to {
+    transform: scaleX(0.78);
+    opacity: 0.5;
+  }
+}
+
+/* Speech bubble shown above the pet while it speaks */
+.pet-bubble {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 6px);
+  z-index: 1;
+  padding: 2px 7px 3px;
+  border: 1.5px solid #171717;
+  border-radius: 9999px;
+  background: #ffffff;
+  color: #171717;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(-50%) translateY(4px) scale(0.6);
+  transform-origin: 50% 100%;
+  transition:
+    opacity 0.16s ease,
+    transform 0.28s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.pet-bubble::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  width: 5px;
+  height: 5px;
+  background: #ffffff;
+  border-right: 1.5px solid #171717;
+  border-bottom: 1.5px solid #171717;
+  transform: translate(-50%, -3px) rotate(45deg);
+}
+
+.dark .pet-bubble {
+  background: #171717;
+  color: #fafafa;
+  border-color: #fafafa;
+}
+
+.dark .pet-bubble::after {
+  background: #171717;
+  border-color: #fafafa;
+}
+
+.portfolio-pet[data-voice-bubble="true"] .pet-bubble {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0) scale(1);
+}
+
+/* Actor handles facing direction (scale) and the current movement mood.
+   It is also the pet's only interactive hit area; the surrounding fixed
+   layer stays click-through so the page is never blocked. */
+.pet-actor {
+  position: absolute;
+  inset: 0;
+  display: block;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  appearance: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transform-origin: 50% 82%;
+  transition: scale 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.pet-scroll-motion,
+.pet-scroll-bob {
+  position: absolute;
+  inset: 0;
+  display: block;
+  pointer-events: none;
+}
+
+.pet-scroll-motion {
+  rotate: var(--scroll-tilt, 0deg);
+  translate: 0 var(--scroll-drift, 0px);
+  transform-origin: 50% 70%;
+  transition:
+    rotate 220ms ease-out,
+    translate 220ms ease-out;
+}
+
+.pet-scroll-bob {
+  translate: 0 0;
+  transition: translate 220ms ease-out;
+}
+
+.portfolio-pet[data-scroll-motion] .pet-scroll-bob {
+  animation: pet-scroll-bob var(--scroll-duration, 600ms) ease-in-out infinite
+    alternate;
+}
+
+@keyframes pet-scroll-bob {
+  from {
+    translate: 0 0;
+  }
+  to {
+    translate: 0 var(--scroll-bob, 3px);
+  }
+}
+
+/* Slightly larger invisible tap target (~44px on mobile) */
+.pet-actor::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  border-radius: 9999px;
+}
+
+.pet-actor:focus-visible {
+  outline: 2px solid #10b981;
+  outline-offset: 3px;
+  border-radius: 9999px;
+}
+
+.dark .pet-actor:focus-visible {
+  outline-color: #34d399;
+}
+
+.portfolio-pet[data-act="walk"] .pet-actor {
+  animation: pet-walk 0.52s ease-in-out infinite;
+}
+
+.portfolio-pet[data-act="float"] .pet-actor {
+  animation: pet-float 2.2s ease-in-out infinite alternate;
+}
+
+.portfolio-pet[data-act="bounce"] .pet-actor {
+  animation: pet-bounce 0.58s cubic-bezier(0.3, 0, 0.4, 1) infinite;
+}
+
+.portfolio-pet[data-act="look"] .pet-actor {
+  animation: pet-look 1.7s ease-in-out infinite alternate;
+}
+
+.portfolio-pet[data-act="rest"] .pet-actor {
+  animation: pet-rest 2.4s ease-in-out infinite alternate;
+}
+
+@keyframes pet-walk {
+  0%,
+  100% {
+    transform: translateY(0) rotate(-2.5deg);
+  }
+  50% {
+    transform: translateY(-2px) rotate(2.5deg);
+  }
+}
+
+@keyframes pet-float {
+  from {
+    transform: translateY(1.2px) rotate(-2deg);
+  }
+  to {
+    transform: translateY(-3.6px) rotate(2deg);
+  }
+}
+
+@keyframes pet-bounce {
+  0%,
+  100% {
+    transform: translateY(0) scaleY(1);
+  }
+  35% {
+    transform: translateY(-5px) scaleY(1.05);
+  }
+  70% {
+    transform: translateY(0) scaleY(0.95);
+  }
+}
+
+@keyframes pet-look {
+  from {
+    transform: rotate(-5deg) translateY(-0.5px);
+  }
+  to {
+    transform: rotate(5deg) translateY(-0.5px);
+  }
+}
+
+@keyframes pet-rest {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-1.6px);
+  }
+}
+
+/* Greeting: a happy little bounce while both arms wave */
+.portfolio-pet[data-greeting="true"] .pet-actor {
+  animation: pet-greet-bounce 1.5s cubic-bezier(0.3, 0, 0.4, 1) 1 forwards;
+}
+
+@keyframes pet-greet-bounce {
+  0%,
+  100% {
+    transform: translateY(0) scale(1, 1) rotate(0deg);
+  }
+  14% {
+    transform: translateY(-4px) scale(1.04, 0.96) rotate(-3deg);
+  }
+  28% {
+    transform: translateY(0) scale(0.97, 1.03) rotate(2deg);
+  }
+  42% {
+    transform: translateY(-2.5px) scale(1.02, 0.98) rotate(-2deg);
+  }
+  56% {
+    transform: translateY(0) scale(1, 1) rotate(0deg);
+  }
+}
+
+.portfolio-pet[data-voice-react="true"]:not([data-greeting="true"]) .pet-actor {
+  animation: pet-greet-bounce 0.9s cubic-bezier(0.3, 0, 0.4, 1) 1 both;
+}
+
+/* Three soft pastel variations of the same tiny pet */
+.pet-form {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transform: translateY(3px) scale(0.8) rotate(-5deg);
+  transition:
+    opacity 0.7s ease,
+    transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.portfolio-pet[data-form="cream"] .pet-form--cream,
+.portfolio-pet[data-form="stone"] .pet-form--stone,
+.portfolio-pet[data-form="chalk"] .pet-form--chalk {
+  opacity: 1;
+  transform: translateY(0) scale(1) rotate(0deg);
+}
+
+.pet-form svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  transform: scale(1.08);
+}
+
+/* Three closely related off-white tones keep the pet legible in either theme. */
+.pet-form--cream {
+  --pet-body-fill: #f2efe7;
+  --pet-body-line: #353634;
+  --pet-shade-fill: #e8e4dc;
+  --pet-limb-fill: #dfdbd1;
+  --pet-foot-fill: #cdc8be;
+  --pet-eye-fill: #282a29;
+  --pet-mouth-fill: #383936;
+}
+
+.pet-form--stone {
+  --pet-body-fill: #eeefec;
+  --pet-body-line: #383a39;
+  --pet-shade-fill: #e3e5e1;
+  --pet-limb-fill: #d9dbd7;
+  --pet-foot-fill: #c9cbc6;
+  --pet-eye-fill: #282c2d;
+  --pet-mouth-fill: #383d3d;
+}
+
+.pet-form--chalk {
+  --pet-body-fill: #f6f5f0;
+  --pet-body-line: #3b3b38;
+  --pet-shade-fill: #e9e6df;
+  --pet-limb-fill: #e3e0d8;
+  --pet-foot-fill: #d1cec6;
+  --pet-eye-fill: #282a28;
+  --pet-mouth-fill: #3b3c39;
+}
+
+.pet-body {
+  fill: var(--pet-body-fill);
+  stroke: var(--pet-body-line);
+  stroke-width: 1.7;
+  transition: fill 0.6s ease, stroke 0.6s ease;
+}
+
+.pet-limb {
+  fill: var(--pet-limb-fill);
+  stroke: var(--pet-body-line);
+  stroke-width: 1.2;
+  stroke-linejoin: round;
+  transition: fill 0.6s ease, stroke 0.6s ease;
+}
+
+.pet-feet {
+  fill: var(--pet-foot-fill);
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 220ms ease-out, fill 0.6s ease;
+}
+
+.pet-belly {
+  fill: var(--pet-shade-fill);
+  opacity: 0.42;
+}
+
+.pet-gloss {
+  fill: none;
+  stroke: #ffffff;
+  stroke-width: 2.2;
+  opacity: 0.45;
+}
+
+.pet-eye-sparkle {
+  fill: #ffffff;
+}
+
+.pet-eye {
+  fill: var(--pet-eye-fill);
+}
+
+.pet-smile {
+  fill: none;
+  stroke: var(--pet-eye-fill);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.pet-mouth {
+  stroke: var(--pet-mouth-fill);
+  stroke-width: 1.8;
+}
+
+.portfolio-pet[data-scroll-motion] .pet-feet {
+  animation: pet-scroll-feet var(--scroll-duration, 600ms) ease-in-out infinite
+    alternate;
+}
+
+@keyframes pet-scroll-feet {
+  from {
+    transform: translateY(var(--scroll-foot-from, 0px))
+      rotate(var(--scroll-foot-angle-from, -3deg));
+  }
+  to {
+    transform: translateY(var(--scroll-foot-to, 2px))
+      rotate(var(--scroll-foot-angle-to, 3deg));
+  }
+}
+
+/* Little arms hanging at the sides; they swing up to wave when greeting */
+.pet-arm {
+  transform-box: view-box;
+  rotate: 0deg;
+  transition:
+    transform 0.38s cubic-bezier(0.34, 1.56, 0.64, 1),
+    rotate 220ms ease-out;
+}
+
+.pet-arm--left {
+  transform-origin: 15px 33px;
+}
+.pet-arm--right {
+  transform-origin: 49px 33px;
+}
+
+.portfolio-pet[data-scroll-motion] .pet-arm--left {
+  rotate: var(--scroll-arm-left, 0deg);
+  animation: pet-scroll-arm-left var(--scroll-duration, 600ms) ease-in-out
+    infinite alternate;
+}
+
+.portfolio-pet[data-scroll-motion] .pet-arm--right {
+  rotate: var(--scroll-arm-right, 0deg);
+  animation: pet-scroll-arm-right var(--scroll-duration, 600ms) ease-in-out
+    infinite alternate;
+}
+
+@keyframes pet-scroll-arm-left {
+  from {
+    transform: rotate(var(--scroll-flap-left-from, -4deg));
+  }
+  to {
+    transform: rotate(var(--scroll-flap-left-to, 4deg));
+  }
+}
+
+@keyframes pet-scroll-arm-right {
+  from {
+    transform: rotate(var(--scroll-flap-right-from, 4deg));
+  }
+  to {
+    transform: rotate(var(--scroll-flap-right-to, -4deg));
+  }
+}
+
+.portfolio-pet[data-greeting="true"] .pet-arm--left {
+  animation: pet-arm-wave-left 1.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.portfolio-pet[data-greeting="true"] .pet-arm--right {
+  animation: pet-arm-wave-right 1.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes pet-arm-wave-left {
+  0% {
+    transform: rotate(0deg);
+  }
+  16% {
+    transform: rotate(148deg);
+  }
+  32% {
+    transform: rotate(128deg);
+  }
+  48% {
+    transform: rotate(164deg);
+  }
+  64% {
+    transform: rotate(132deg);
+  }
+  80% {
+    transform: rotate(158deg);
+  }
+  100% {
+    transform: rotate(150deg);
+  }
+}
+
+@keyframes pet-arm-wave-right {
+  0% {
+    transform: rotate(0deg);
+  }
+  16% {
+    transform: rotate(-148deg);
+  }
+  32% {
+    transform: rotate(-128deg);
+  }
+  48% {
+    transform: rotate(-164deg);
+  }
+  64% {
+    transform: rotate(-132deg);
+  }
+  80% {
+    transform: rotate(-158deg);
+  }
+  100% {
+    transform: rotate(-150deg);
+  }
+}
+
+/* Expressive eyes: shared across every form */
+.pet-eyes--open {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pet-blink 5.6s ease-in-out infinite;
+  transition:
+    transform 0.3s ease,
+    opacity 0.2s ease;
+}
+
+.pet-eyes--happy {
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.portfolio-pet[data-expr="happy"] .pet-eyes--open {
+  opacity: 0;
+}
+
+.portfolio-pet[data-expr="happy"] .pet-eyes--happy {
+  opacity: 1;
+}
+
+.portfolio-pet[data-voice-react="true"] .pet-eyes--open {
+  opacity: 0;
+}
+
+.portfolio-pet[data-voice-react="true"] .pet-eyes--happy {
+  opacity: 1;
+}
+
+.portfolio-pet[data-expr="curious"] .pet-eyes--open {
+  animation: none;
+  transform: translate(1.6px, -1.2px) scale(1.1);
+}
+
+@keyframes pet-blink {
+  0%,
+  91%,
+  100% {
+    transform: scaleY(1);
+  }
+  94% {
+    transform: scaleY(0.12);
+  }
+  97% {
+    transform: scaleY(1);
+  }
+}
+
+/* Pause every CSS animation while the browser tab is hidden */
+.portfolio-pet[data-paused="true"] .pet-actor,
+.portfolio-pet[data-paused="true"] .pet-shadow,
+.portfolio-pet[data-paused="true"] .pet-eyes--open,
+.portfolio-pet[data-paused="true"] .pet-arm {
+  animation-play-state: paused;
+}
+
+/* Reduced motion: no wandering, no idle loops, no morph transitions.
+   Greeting still responds, simply without animated motion. */
+@media (prefers-reduced-motion: reduce) {
+  .portfolio-pet,
+  .portfolio-pet * {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .portfolio-pet[data-greeting="true"] .pet-arm--left {
+    transform: rotate(150deg) !important;
+  }
+
+  .portfolio-pet[data-greeting="true"] .pet-arm--right {
+    transform: rotate(-150deg) !important;
+  }
+}
