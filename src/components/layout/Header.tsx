@@ -68,7 +68,7 @@ function PetSoundToggle() {
     <button
       ref={toggleRef}
       type="button"
-      className="header-pet-sound-toggle p-2 transition-all duration-200 hover:scale-110 active:scale-95 text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white cursor-pointer"
+      className="header-pet-sound-toggle p-1 transition-all duration-200 hover:scale-110 active:scale-95 text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white cursor-pointer"
       data-muted="false"
       aria-label="Mute pet sounds"
       aria-pressed="false"
@@ -76,12 +76,12 @@ function PetSoundToggle() {
       onClick={toggleSound}
     >
       <Volume2
-        className="pet-sound-icon--enabled w-5 h-5"
+        className="pet-sound-icon--enabled w-4 h-4"
         aria-hidden="true"
         focusable="false"
       />
       <VolumeX
-        className="pet-sound-icon--muted w-5 h-5"
+        className="pet-sound-icon--muted w-4 h-4"
         aria-hidden="true"
         focusable="false"
       />
