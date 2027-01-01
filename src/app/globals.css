@@ -1492,7 +1492,7 @@ html, body {
   animation: none;
 }
 
-.portfolio-pet[data-perching="true"] {
+.portfolio-pet[data-perching="true"][data-perch-edge="bottom"] {
   z-index: 51;
 }
 
