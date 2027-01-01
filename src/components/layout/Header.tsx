@@ -195,6 +195,8 @@ export default function Header() {
               <a
                 key={tab.href}
                 href={tab.href}
+                data-pet-perch="true"
+                data-pet-perch-edge="bottom-left"
                 onClick={(e) => handleNavClick(e, tab.href, tab.anchorId)}
                 className={`text-[10px] lg:text-[11px] font-bold uppercase tracking-[0.2em] transition-all hover:text-neutral-900 dark:hover:text-white ${
                   activeSection === tab.href
@@ -238,6 +240,8 @@ export default function Header() {
               <a
                 key={tab.href}
                 href={tab.href}
+                data-pet-perch="true"
+                data-pet-perch-edge="bottom-left"
                 onClick={(e) => handleNavClick(e, tab.href, tab.anchorId)}
                 className="text-2xl font-black uppercase tracking-tighter"
               >

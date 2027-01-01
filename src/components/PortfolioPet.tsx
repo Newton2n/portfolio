@@ -167,12 +167,25 @@ type PetBehavior =
   | "walking"
   | "flying"
   | "descending"
-  | "approaching-rest"
-  | "sitting"
+  | "noticing-bench"
+  | "approaching-bench"
+  | "noticing-perch"
+  | "approaching-perch"
+  | "hanging"
+  | "climbing"
   | "perched"
+  | "sitting"
+  | "sleeping"
   | "waking-up";
-type RestSpotId = "bench" | "tree";
-type RestSpot = { id: RestSpotId; target: Point; distance: number };
+type RestSpot = { target: Point; distance: number };
+type PerchSpot = {
+  element: HTMLElement;
+  target: Point;
+  distance: number;
+  edge: "top" | "bottom";
+  side: "left" | "right";
+  clickable: boolean;
+};
 type Bounds = {
   vw: number;
   vh: number;
@@ -477,75 +490,96 @@ function PetForm() {
       xmlns="http://www.w3.org/2000/svg"
       focusable="false"
     >
-      <path
-        d="M32 8.5 C19.5 8.5 12 17.5 12 30 V39 C12 48 19.5 54.5 32 54.5 C44.5 54.5 52 48 52 39 V30 C52 17.5 44.5 8.5 32 8.5 Z"
-        className="pet-body pet-body--base"
-      />
-      {TRANSFORM_VARIANTS.map(({ id, bodyPath }) => (
-        <path
-          key={id}
-          d={bodyPath}
-          className="pet-body pet-body--variant"
-          data-variant-body={id}
-        />
-      ))}
-      {TRANSFORM_VARIANTS.map(({ id }) => (
-        <PetVariantDetails id={id} key={id} />
-      ))}
       <g className="pet-leg pet-leg--left">
-        <path d="M24 49 Q25 52 23.5 55" className="pet-leg-shape" />
+        <path d="M25 47 Q26 50 24 52" className="pet-leg-shape" />
+        <circle cx="24" cy="52" r="1.8" className="pet-knee" />
+        <path d="M24 52 Q22.5 55 23.5 58" className="pet-leg-shape" />
       </g>
       <g className="pet-leg pet-leg--right">
-        <path d="M40 49 Q39 52 40.5 55" className="pet-leg-shape" />
+        <path d="M39 47 Q38 50 40 52" className="pet-leg-shape" />
+        <circle cx="40" cy="52" r="1.8" className="pet-knee" />
+        <path d="M40 52 Q41.5 55 40.5 58" className="pet-leg-shape" />
       </g>
+      <g className="pet-foot pet-foot--left">
+        <ellipse cx="23" cy="59" rx="5" ry="2.7" className="pet-feet" />
+      </g>
+      <g className="pet-foot pet-foot--right">
+        <ellipse cx="41" cy="59" rx="5" ry="2.7" className="pet-feet" />
+      </g>
+
       <g className="pet-arm pet-arm--left">
-        <path
-          d="M15 32 C11 31.5 8.5 34 8 37.5 C7.5 41 10 43 13.5 41.5 L18 37 Z"
-          className="pet-limb"
-        />
+        <path d="M18 33 Q13 34 12 38 Q12 40 14 42" className="pet-arm-shape" />
+        <g className="pet-hand pet-hand--left">
+          <circle cx="14" cy="42" r="3" className="pet-limb" />
+          <path d="M12 41v1.5m2-2v2m2-1.5v1.5" className="pet-fingers" />
+        </g>
       </g>
       <g className="pet-arm pet-arm--right">
+        <path d="M46 33 Q51 34 52 38 Q52 40 50 42" className="pet-arm-shape" />
+        <g className="pet-hand pet-hand--right">
+          <circle cx="50" cy="42" r="3" className="pet-limb" />
+          <path d="M48 41v1.5m2-2v2m2-1.5v1.5" className="pet-fingers" />
+        </g>
+      </g>
+
+      <g className="pet-body-group">
         <path
-          d="M49 32 C53 31.5 55.5 34 56 37.5 C56.5 41 54 43 50.5 41.5 L46 37 Z"
-          className="pet-limb"
+          d="M21 31 Q17 36 18 46 Q19 56 32 57 Q45 56 46 46 Q47 36 43 31 Z"
+          className="pet-body pet-body--base"
         />
-      </g>
-      <ellipse cx="23.5" cy="56" rx="5" ry="2.8" className="pet-feet" />
-      <ellipse cx="40.5" cy="56" rx="5" ry="2.8" className="pet-feet" />
-      <ellipse cx="32" cy="43" rx="11" ry="5.5" className="pet-belly" />
-      <path
-        d="M18 23 C19.5 18.5 23 15.5 28 14.5"
-        className="pet-gloss"
-        strokeLinecap="round"
-      />
-
-      <g className="pet-eyes pet-eyes--open">
-        <g className="pet-eye--left">
-          <ellipse cx="24" cy="30" rx="3.7" ry="4.6" className="pet-eye" />
-          <g className="pet-pupil">
-            <circle cx="24" cy="30" r="1.8" />
-            <circle cx="23.4" cy="29.4" r="0.65" className="pet-pupil-glint" />
-          </g>
-          <circle cx="22.8" cy="28.4" r="1.1" className="pet-eye-sparkle" />
-        </g>
-        <g className="pet-eye--right">
-          <ellipse cx="40" cy="30" rx="3.7" ry="4.6" className="pet-eye" />
-          <g className="pet-pupil">
-            <circle cx="40" cy="30" r="1.8" />
-            <circle cx="39.4" cy="29.4" r="0.65" className="pet-pupil-glint" />
-          </g>
-          <circle cx="38.8" cy="28.4" r="1.1" className="pet-eye-sparkle" />
-        </g>
-      </g>
-      <g className="pet-eyes pet-eyes--happy">
-        <path d="M21 30.5 Q24 27.5 27 30.5" className="pet-smile" />
-        <path d="M37 30.5 Q40 27.5 43 30.5" className="pet-smile" />
+        {TRANSFORM_VARIANTS.map(({ id, bodyPath }) => (
+          <path
+            key={id}
+            d={bodyPath}
+            className="pet-body pet-body--variant"
+            data-variant-body={id}
+          />
+        ))}
+        <ellipse cx="32" cy="47" rx="10" ry="5.5" className="pet-belly" />
       </g>
 
-      <path d="M29.5 37 Q32 39.5 34.5 37" className="pet-smile pet-mouth" />
-      <path d="M29 36 Q32 35 35 36 Q35 41 32 41 Q29 41 29 36 Z" className="pet-mouth-open" />
-      <path d="M29 39 Q32 36 35 39" className="pet-smile pet-mouth-sad" />
-      <path d="M29 36 Q32 43 35 36 Q34 41 32 41 Q30 41 29 36 Z" className="pet-mouth-laugh" />
+      <g className="pet-head">
+        <path
+          d="M32 7.5 C19.5 7.5 11.5 16 11.5 27.5 C11.5 38 20 42.5 32 42.5 C44 42.5 52.5 38 52.5 27.5 C52.5 16 44.5 7.5 32 7.5 Z"
+          className="pet-body pet-head-shape"
+        />
+        {TRANSFORM_VARIANTS.map(({ id }) => (
+          <PetVariantDetails id={id} key={id} />
+        ))}
+        <path
+          d="M17 23 C19 17.5 23 14.5 28 13.5"
+          className="pet-gloss"
+          strokeLinecap="round"
+        />
+        <path d="M20 21 Q24 18.5 28 20" className="pet-eyebrow pet-eyebrow--left" />
+        <path d="M36 20 Q40 18.5 44 21" className="pet-eyebrow pet-eyebrow--right" />
+        <g className="pet-eyes pet-eyes--open">
+          <g className="pet-eye--left">
+            <ellipse cx="24" cy="28" rx="3.7" ry="4.6" className="pet-eye" />
+            <g className="pet-pupil">
+              <circle cx="24" cy="28" r="1.8" />
+              <circle cx="23.4" cy="27.4" r="0.65" className="pet-pupil-glint" />
+            </g>
+            <circle cx="22.8" cy="26.4" r="1.1" className="pet-eye-sparkle" />
+          </g>
+          <g className="pet-eye--right">
+            <ellipse cx="40" cy="28" rx="3.7" ry="4.6" className="pet-eye" />
+            <g className="pet-pupil">
+              <circle cx="40" cy="28" r="1.8" />
+              <circle cx="39.4" cy="27.4" r="0.65" className="pet-pupil-glint" />
+            </g>
+            <circle cx="38.8" cy="26.4" r="1.1" className="pet-eye-sparkle" />
+          </g>
+        </g>
+        <g className="pet-eyes pet-eyes--happy">
+          <path d="M21 28.5 Q24 25.5 27 28.5" className="pet-smile" />
+          <path d="M37 28.5 Q40 25.5 43 28.5" className="pet-smile" />
+        </g>
+        <path d="M29.5 36 Q32 38.5 34.5 36" className="pet-smile pet-mouth" />
+        <path d="M29 35 Q32 34 35 35 Q35 40 32 40 Q29 40 29 35 Z" className="pet-mouth-open" />
+        <path d="M29 38 Q32 35 35 38" className="pet-smile pet-mouth-sad" />
+        <path d="M29 35 Q32 42 35 35 Q34 40 32 40 Q30 40 29 35 Z" className="pet-mouth-laugh" />
+      </g>
     </svg>
   );
 }
@@ -616,9 +650,11 @@ export default function PortfolioPet() {
     let pos: Point = { x: 0, y: 0 };
     let moving = false;
     let behaviorState: PetBehavior = "idle";
-    let targetRestSpotId: RestSpotId | undefined;
-    let restingSpotId: RestSpotId | undefined;
-    let lastRestSpotId: RestSpotId | undefined;
+    let benchTarget: Point | undefined;
+    let perchTarget: PerchSpot | undefined;
+    const recentPerchTargets = new WeakMap<HTMLElement, number>();
+    let restingAtBench = false;
+    let attentionTarget: Point | undefined;
     let moveTimer: ReturnType<typeof setTimeout> | undefined;
     let formTimer: ReturnType<typeof setTimeout> | undefined;
     let resizeTimer: ReturnType<typeof setTimeout> | undefined;
@@ -687,10 +723,28 @@ export default function PortfolioPet() {
 
     function isRestingBehavior() {
       return (
-        behaviorState === "approaching-rest" ||
-        behaviorState === "sitting" ||
+        behaviorState === "noticing-bench" ||
+        behaviorState === "approaching-bench" ||
+        behaviorState === "noticing-perch" ||
+        behaviorState === "approaching-perch" ||
+        behaviorState === "hanging" ||
+        behaviorState === "climbing" ||
         behaviorState === "perched" ||
+        behaviorState === "sitting" ||
+        behaviorState === "sleeping" ||
         behaviorState === "waking-up"
+      );
+    }
+
+    function isPerchBehavior() {
+      return (
+        behaviorState === "noticing-perch" ||
+        behaviorState === "approaching-perch" ||
+        behaviorState === "hanging" ||
+        behaviorState === "climbing" ||
+        behaviorState === "perched" ||
+        (behaviorState === "waking-up" &&
+          rootEl.dataset.perching === "true")
       );
     }
 
@@ -782,9 +836,23 @@ export default function PortfolioPet() {
     }
 
     function clearRestPose() {
-      targetRestSpotId = undefined;
-      restingSpotId = undefined;
+      benchTarget = undefined;
+      restingAtBench = false;
+      attentionTarget = undefined;
       rootEl.removeAttribute("data-resting-on");
+      rootEl.removeAttribute("data-bench-visible");
+      rootEl.removeAttribute("data-sleeping");
+    }
+
+    function clearPerchPose() {
+      perchTarget = undefined;
+      attentionTarget = undefined;
+      rootEl.removeAttribute("data-perching");
+      rootEl.removeAttribute("data-perch-clickable");
+      rootEl.removeAttribute("data-perch-edge");
+      rootEl.removeAttribute("data-perch-pose");
+      rootEl.removeAttribute("data-perch-side");
+      rootEl.style.removeProperty("--perch-reach");
     }
 
     function interruptRestBehavior() {
@@ -794,11 +862,17 @@ export default function PortfolioPet() {
         clearTimeout(moveTimer);
         moveTimer = undefined;
       }
-      if (behaviorState === "approaching-rest" && moving) {
+      if (
+        (behaviorState === "approaching-bench" ||
+          behaviorState === "approaching-perch") &&
+        moving
+      ) {
         freezePosition();
         moving = false;
+        rootEl.removeAttribute("data-moving");
       }
       clearRestPose();
+      clearPerchPose();
       setBehavior("idle");
       return true;
     }
@@ -1119,6 +1193,7 @@ export default function PortfolioPet() {
       moving = false;
       setBehavior("idle");
       clearRestPose();
+      clearPerchPose();
       lastScrollY = window.scrollY;
       lastScrollTime = performance.now();
       rootEl.dataset.act = "look";
@@ -1209,6 +1284,7 @@ export default function PortfolioPet() {
       };
       xEl.style.transform = `translate3d(${pos.x.toFixed(1)}px, 0, 0)`;
       yEl.style.transform = `translate3d(0, ${pos.y.toFixed(1)}px, 0)`;
+      rootEl.dataset.moving = "true";
       lastPetMovementEventAt = performance.now();
       scheduleMovementFrame();
       maybePlayDragMovementEffects(pos.x, pos.y);
@@ -1249,7 +1325,7 @@ export default function PortfolioPet() {
     }
 
     function scheduleCursorReaction() {
-      if (cursorFrame === undefined && !tabHidden && cursorPosition) {
+      if (cursorFrame === undefined && !tabHidden && (attentionTarget || cursorPosition)) {
         cursorFrame = requestAnimationFrame(updateCursorReaction);
       }
     }
@@ -1298,6 +1374,7 @@ export default function PortfolioPet() {
         movementMode = nextMode;
         if (nextMode === "idle") {
           rootEl.removeAttribute("data-motion");
+          rootEl.removeAttribute("data-moving");
           rootEl.style.removeProperty("--motion-duration");
           rootEl.style.removeProperty("--motion-intensity");
           rootEl.style.removeProperty("--motion-lift");
@@ -1370,6 +1447,7 @@ export default function PortfolioPet() {
       else {
         movementVelocity = { x: 0, y: 0 };
         lastMovementPosition = undefined;
+        rootEl.removeAttribute("data-moving");
       }
     }
 
@@ -1391,16 +1469,12 @@ export default function PortfolioPet() {
       rootEl.style.removeProperty("--wing-angle-right");
     }
 
-    function getRestSpotTarget(
-      id: RestSpotId,
-      size: number,
-      rect: DOMRect,
-    ): Point {
+    function getBenchTarget(size: number, rect: DOMRect): Point {
       const bounds = getPetBounds(size);
-      const seatY = rect.top + rect.height * (id === "bench" ? 0.48 : 0.51);
+      const seatY = rect.top + rect.height * 0.48;
       return {
         x: clamp(
-          rect.left + rect.width * 0.5 - size / 2,
+          rect.left + rect.width / 2 - size / 2,
           bounds.minX,
           bounds.maxX,
         ),
@@ -1408,59 +1482,186 @@ export default function PortfolioPet() {
       };
     }
 
-    function getRestSpotElement(id: RestSpotId) {
-      return rootEl.querySelector<HTMLElement>(`[data-rest-spot="${id}"]`);
+    function getBenchElement() {
+      return rootEl.querySelector<HTMLElement>('[data-rest-spot="bench"]');
     }
 
     function updateRestSpotVisibility() {
       const obstacles = collectObstacles(petSize());
-      rootEl.querySelectorAll<HTMLElement>("[data-rest-spot]").forEach((el) => {
-        const rect = el.getBoundingClientRect();
-        const obscured = obstacles.some(
+      const bench = getBenchElement();
+      if (!bench) return;
+
+      const rect = bench.getBoundingClientRect();
+      const obscured = obstacles.some(
           (obstacle) =>
             rect.left < obstacle.r &&
             rect.right > obstacle.l &&
             rect.top < obstacle.b &&
             rect.bottom > obstacle.t,
-        );
-        el.toggleAttribute("data-obscured", obscured);
-      });
+      );
+      bench.toggleAttribute("data-obscured", obscured);
     }
 
-    function findRestSpots(): RestSpot[] {
+    function findBenchSpot(): RestSpot | null {
       const size = petSize();
       const obstacles = collectObstacles(size);
-      const spots: RestSpot[] = [];
+      const bench = getBenchElement();
+      if (!bench) return null;
 
-      rootEl.querySelectorAll<HTMLElement>("[data-rest-spot]").forEach((el) => {
-        const id = el.dataset.restSpot;
-        if (id !== "bench" && id !== "tree") return;
-
-        const rect = el.getBoundingClientRect();
-        const overlapsContent = obstacles.some(
+      const rect = bench.getBoundingClientRect();
+      const overlapsContent = obstacles.some(
           (obstacle) =>
             rect.left < obstacle.r &&
             rect.right > obstacle.l &&
             rect.top < obstacle.b &&
             rect.bottom > obstacle.t,
-        );
-        if (overlapsContent) return;
+      );
+      if (overlapsContent) return null;
 
-        const target = getRestSpotTarget(id, size, rect);
-        if (hitsObstacle(target.x, target.y, size, obstacles)) return;
+      const target = getBenchTarget(size, rect);
+      if (hitsObstacle(target.x, target.y, size, obstacles)) return null;
 
-        spots.push({
-          id,
-          target,
-          distance: Math.hypot(target.x - pos.x, target.y - pos.y),
-        });
+      return {
+        target,
+        distance: Math.hypot(target.x - pos.x, target.y - pos.y),
+      };
+    }
+
+    function getPerchSpot(element: HTMLElement): PerchSpot | null {
+      if (
+        !element.isConnected ||
+        element.closest('[aria-hidden="true"], [inert]') ||
+        element.getClientRects().length === 0
+      ) {
+        return null;
+      }
+
+      const rect = element.getBoundingClientRect();
+      const style = window.getComputedStyle(element);
+      if (
+        style.display === "none" ||
+        style.visibility === "hidden" ||
+        Number(style.opacity) === 0 ||
+        rect.width < petSize() * 0.85 ||
+        rect.height < 8 ||
+        rect.top < 0 ||
+        rect.bottom > window.innerHeight ||
+        rect.right < 0 ||
+        rect.left > window.innerWidth
+      ) {
+        return null;
+      }
+
+      const hit = document.elementFromPoint(
+        rect.left + rect.width / 2,
+        rect.top + rect.height / 2,
+      );
+      if (!hit || (hit !== element && !element.contains(hit))) return null;
+
+      const edgeValue = element.dataset.petPerchEdge ?? "top-left";
+      const edge = edgeValue.startsWith("bottom") ? "bottom" : "top";
+      const side = edgeValue.endsWith("right") ? "right" : "left";
+      const size = petSize();
+      const bounds = getPetBounds(size);
+      const target = {
+        x: side === "left" ? rect.left - size : rect.right,
+        y:
+          (edge === "bottom" ? rect.bottom : rect.top) -
+          (size * 24) / 64,
+      };
+      if (
+        target.x < bounds.minX ||
+        target.x > bounds.maxX ||
+        target.y < bounds.minY ||
+        target.y > bounds.maxY
+      ) {
+        return null;
+      }
+
+      const clickable =
+        element.dataset.petPerchClickable === "true" ||
+        element.matches("a, button, input, select, textarea, [role='button']") ||
+        element.querySelector(
+          "a, button, input, select, textarea, [role='button']",
+        ) !== null;
+
+      return {
+        element,
+        target,
+        distance: Math.hypot(target.x - pos.x, target.y - pos.y),
+        edge,
+        side,
+        clickable,
+      };
+    }
+
+    function findPerchSpot(): PerchSpot | null {
+      const now = performance.now();
+      const maxDistance = Math.hypot(window.innerWidth, window.innerHeight) * 0.8;
+      const candidates = Array.from(
+        document.querySelectorAll<HTMLElement>('[data-pet-perch="true"]'),
+      ).flatMap((element) => {
+        const lastVisited = recentPerchTargets.get(element);
+        if (lastVisited !== undefined && now - lastVisited < 24000) return [];
+        const spot = getPerchSpot(element);
+        return spot && spot.distance <= maxDistance ? [spot] : [];
       });
 
-      if (spots.length > 1 && lastRestSpotId) {
-        const alternatives = spots.filter((spot) => spot.id !== lastRestSpotId);
-        if (alternatives.length > 0) return alternatives;
+      return candidates.length ? pick(candidates) : null;
+    }
+
+    function getPerchedPosition(target: PerchSpot): Point {
+      return {
+        x: target.target.x,
+        y: target.target.y - petSize() * 0.34,
+      };
+    }
+
+    function updatePerchPosition(): boolean {
+      if (!perchTarget) return false;
+
+      const updated = getPerchSpot(perchTarget.element);
+      if (!updated) return false;
+
+      perchTarget = updated;
+      rootEl.dataset.perchSide = updated.side;
+      rootEl.style.setProperty(
+        "--perch-reach",
+        `${(updated.side === "left" ? 1 : -1) * (petSize() * 0.22)}px`,
+      );
+
+      if (behaviorState === "approaching-perch") {
+        freezePosition();
+        moveTo(updated.target);
+      } else if (behaviorState !== "noticing-perch") {
+        const restingOnPerch =
+          behaviorState === "perched" ||
+          (behaviorState === "waking-up" &&
+            rootEl.dataset.perchPose === "climbing");
+        pos = restingOnPerch ? getPerchedPosition(updated) : updated.target;
+        xEl.style.transitionDuration = "220ms";
+        yEl.style.transitionDuration = "220ms";
+        xEl.style.transitionTimingFunction = "ease-out";
+        yEl.style.transitionTimingFunction = "ease-out";
+        xEl.style.transform = `translate3d(${pos.x.toFixed(1)}px, 0, 0)`;
+        yEl.style.transform = `translate3d(0, ${pos.y.toFixed(1)}px, 0)`;
       }
-      return spots;
+      return true;
+    }
+
+    function abandonPerch() {
+      if (moveTimer !== undefined) {
+        clearTimeout(moveTimer);
+        moveTimer = undefined;
+      }
+      if (moving) {
+        freezePosition();
+        moving = false;
+        rootEl.removeAttribute("data-moving");
+      }
+      clearPerchPose();
+      setBehavior("idle");
+      scheduleNextBehavior();
     }
 
     function scheduleNextBehavior() {
@@ -1474,30 +1675,85 @@ export default function PortfolioPet() {
         moveTimer = undefined;
         if (reduced || tabHidden || dragging || greeting) return;
 
-        const [nearestSpot] = findRestSpots().sort(
-          (a, b) => a.distance - b.distance,
-        );
-        if (nearestSpot) {
-          targetRestSpotId = nearestSpot.id;
-          lastRestSpotId = nearestSpot.id;
-          setBehavior("approaching-rest");
+        const perchSpot = findPerchSpot();
+        if (perchSpot && Math.random() < 0.28) {
+          perchTarget = perchSpot;
+          recentPerchTargets.set(perchSpot.element, performance.now());
+          const perchRect = perchSpot.element.getBoundingClientRect();
+          attentionTarget = {
+            x: perchRect.left + perchRect.width / 2,
+            y: perchSpot.edge === "top" ? perchRect.top : perchRect.bottom,
+          };
+          rootEl.dataset.perchClickable = String(perchSpot.clickable);
+          rootEl.dataset.perchEdge = perchSpot.edge;
+          setBehavior("noticing-perch");
+          rootEl.dataset.perchPose = "noticing";
           rootEl.dataset.act = "look";
           rootEl.dataset.expr = "curious";
-          if (nearestSpot.distance < 18) {
-            onArrive();
-          } else {
-            moveTo(nearestSpot.target);
-          }
+          scheduleCursorReaction();
+          moveTimer = setTimeout(() => {
+            moveTimer = undefined;
+            if (tabHidden || reduced || dragging || greeting) return;
+            if (!updatePerchPosition() || !perchTarget) {
+              clearPerchPose();
+              setBehavior("idle");
+              nextMove();
+              return;
+            }
+            attentionTarget = undefined;
+            rootEl.removeAttribute("data-perch-pose");
+            setBehavior("approaching-perch");
+            moveTo(perchTarget.target);
+          }, rand(650, 1050));
+          return;
+        }
+
+        const benchSpot = findBenchSpot();
+        if (benchSpot && Math.random() < 0.48) {
+          benchTarget = benchSpot.target;
+          const bench = getBenchElement();
+          const benchRect = bench?.getBoundingClientRect();
+          attentionTarget = benchRect
+            ? {
+                x: benchRect.left + benchRect.width / 2,
+                y: benchRect.top + benchRect.height * 0.35,
+              }
+            : benchSpot.target;
+          rootEl.dataset.benchVisible = "true";
+          setBehavior("noticing-bench");
+          rootEl.dataset.act = "look";
+          rootEl.dataset.expr = "normal";
+          scheduleCursorReaction();
+          moveTimer = setTimeout(() => {
+            moveTimer = undefined;
+            if (tabHidden || reduced || dragging || greeting) return;
+            attentionTarget = undefined;
+            setBehavior("approaching-bench");
+            if (benchSpot.distance < 18) {
+              onArrive();
+            } else {
+              moveTo(benchSpot.target);
+            }
+          }, rand(650, 1050));
         } else {
           nextMove();
         }
-      }, rand(2800, 4200));
+      }, rand(3000, 6000));
+    }
+
+    function beginSleeping() {
+      if (tabHidden || reduced || dragging || behaviorState !== "sitting") return;
+
+      setBehavior("sleeping");
+      rootEl.dataset.sleeping = "true";
+      rootEl.dataset.expr = "normal";
+      moveTimer = setTimeout(beginWakingUp, rand(4500, 8000));
     }
 
     function beginWakingUp() {
       if (tabHidden || reduced || dragging) return;
 
-      clearRestPose();
+      rootEl.removeAttribute("data-sleeping");
       setBehavior("waking-up");
       rootEl.dataset.act = "rest";
       rootEl.dataset.expr = "curious";
@@ -1506,18 +1762,89 @@ export default function PortfolioPet() {
         if (tabHidden || reduced || dragging) return;
         setBehavior("idle");
         nextMove();
-      }, 720);
+      }, 900);
+    }
+
+    function startPerchArrival() {
+      if (!perchTarget || tabHidden || reduced || dragging) {
+        abandonPerch();
+        return;
+      }
+
+      resetMovementAnimation();
+      rootEl.dataset.perching = "true";
+      rootEl.dataset.perchClickable = String(perchTarget.clickable);
+      rootEl.dataset.perchEdge = perchTarget.edge;
+      rootEl.dataset.perchSide = perchTarget.side;
+      rootEl.style.setProperty(
+        "--perch-reach",
+        `${(perchTarget.side === "left" ? 1 : -1) * (petSize() * 0.22)}px`,
+      );
+      setBehavior("hanging");
+      rootEl.dataset.perchPose =
+        Math.random() < 0.34 ? "peek" : "hanging";
+      rootEl.dataset.act = "look";
+      rootEl.dataset.expr = "curious";
+
+      moveTimer = setTimeout(() => {
+        moveTimer = undefined;
+        if (tabHidden || reduced || dragging) return;
+        setBehavior("climbing");
+        rootEl.dataset.perchPose = "climbing";
+        rootEl.dataset.expr = "happy";
+        moveTimer = setTimeout(() => {
+          moveTimer = undefined;
+          if (tabHidden || reduced || dragging) return;
+          setBehavior("perched");
+          rootEl.dataset.perchPose = "sitting";
+          rootEl.dataset.expr = "happy";
+          if (perchTarget) {
+            pos = getPerchedPosition(perchTarget);
+            xEl.style.transitionDuration = "360ms";
+            yEl.style.transitionDuration = "360ms";
+            xEl.style.transitionTimingFunction = "ease-out";
+            yEl.style.transitionTimingFunction = "ease-out";
+            xEl.style.transform = `translate3d(${pos.x.toFixed(1)}px, 0, 0)`;
+            yEl.style.transform = `translate3d(0, ${pos.y.toFixed(1)}px, 0)`;
+          }
+          moveTimer = setTimeout(leavePerch, rand(4500, 7500));
+        }, 820);
+      }, rand(550, 850));
+    }
+
+    function leavePerch() {
+      moveTimer = undefined;
+      if (tabHidden || reduced || dragging) return;
+
+      setBehavior("waking-up");
+      rootEl.dataset.perchPose = "climbing";
+      rootEl.dataset.expr = "curious";
+      moveTimer = setTimeout(() => {
+        moveTimer = undefined;
+        if (tabHidden || reduced || dragging) return;
+        if (perchTarget) {
+          pos = perchTarget.target;
+          xEl.style.transitionDuration = "220ms";
+          yEl.style.transitionDuration = "220ms";
+          xEl.style.transform = `translate3d(${pos.x.toFixed(1)}px, 0, 0)`;
+          yEl.style.transform = `translate3d(0, ${pos.y.toFixed(1)}px, 0)`;
+        }
+        clearPerchPose();
+        setBehavior("idle");
+        nextMove();
+      }, 820);
     }
 
     function updateCursorReaction() {
       cursorFrame = undefined;
-      if (tabHidden || !cursorPosition) return;
+      const target = attentionTarget ?? cursorPosition;
+      if (tabHidden || !target) return;
 
       const rect = actorEl.getBoundingClientRect();
       const centerX = rect.left + rect.width / 2;
       const centerY = rect.top + rect.height / 2;
-      const dx = cursorPosition.x - centerX;
-      const dy = cursorPosition.y - centerY;
+      const dx = target.x - centerX;
+      const dy = target.y - centerY;
       const size = petSize();
       const eyeTargetX = clamp(dx / Math.max(1, rect.width / 2), -1, 1) * 2.1;
       const eyeTargetY = clamp(dy / Math.max(1, rect.height / 2), -1, 1) * 2.2;
@@ -1696,6 +2023,9 @@ export default function PortfolioPet() {
       const dy = target.y - pos.y;
       const dist = Math.hypot(dx, dy);
 
+      if (behaviorState !== "approaching-bench") {
+        clearRestPose();
+      }
       let duration = quick
         ? clamp(dist / 0.45, 550, 1400)
         : Math.max(1500, clamp(dist / rand(95, 150), 1700, 6200));
@@ -1713,6 +2043,7 @@ export default function PortfolioPet() {
       xEl.style.transform = `translate3d(${target.x.toFixed(1)}px, 0, 0)`;
       yEl.style.transform = `translate3d(0, ${target.y.toFixed(1)}px, 0)`;
       moving = true;
+      rootEl.dataset.moving = "true";
       scheduleMovementFrame();
       scheduleCursorReaction();
 
@@ -1725,20 +2056,28 @@ export default function PortfolioPet() {
       moving = false;
       scheduleCursorReaction();
 
-      if (behaviorState === "approaching-rest" && targetRestSpotId) {
-        const spotId = targetRestSpotId;
-        targetRestSpotId = undefined;
-        restingSpotId = spotId;
+      if (behaviorState === "approaching-perch" && perchTarget) {
+        startPerchArrival();
+        return;
+      }
+
+      if (behaviorState === "approaching-bench" && benchTarget) {
+        benchTarget = undefined;
+        restingAtBench = true;
         resetMovementAnimation();
-        rootEl.dataset.restingOn = spotId;
-        setBehavior(spotId === "bench" ? "sitting" : "perched");
+        rootEl.removeAttribute("data-moving");
+        rootEl.dataset.restingOn = "bench";
+        rootEl.dataset.benchVisible = "true";
+        setBehavior("sitting");
         rootEl.dataset.act = "rest";
         rootEl.dataset.expr = "happy";
-        moveTimer = setTimeout(beginWakingUp, rand(5000, 10000));
+        const restAction = Math.random() < 0.38 ? beginSleeping : beginWakingUp;
+        moveTimer = setTimeout(restAction, rand(5000, 9000));
         return;
       }
 
       setBehavior("idle");
+      rootEl.removeAttribute("data-moving");
       const act = pick(REST_ACTS);
       rootEl.dataset.act = act;
       rootEl.dataset.expr =
@@ -1838,6 +2177,7 @@ export default function PortfolioPet() {
 
       moving = false;
       clearRestPose();
+      clearPerchPose();
       setBehavior("idle");
       lastScrollY = window.scrollY;
       lastScrollTime = performance.now();
@@ -1881,6 +2221,10 @@ export default function PortfolioPet() {
         scrollTimer = undefined;
         clearScrollMotion();
         updateRestSpotVisibility();
+        if (perchTarget && isPerchBehavior()) {
+          if (!updatePerchPosition()) abandonPerch();
+          return;
+        }
         // Once scrolling settles, make sure content didn't slide under the pet.
         ensureSafe(true);
       }, 140);
@@ -1903,24 +2247,22 @@ export default function PortfolioPet() {
           scheduleMovementFrame();
           return;
         }
-        if (behaviorState === "approaching-rest" && targetRestSpotId) {
-          const spot = getRestSpotElement(targetRestSpotId);
+        if (behaviorState === "approaching-bench" && benchTarget) {
+          const spot = getBenchElement();
           if (spot) {
-            moveTo(getRestSpotTarget(targetRestSpotId, size, spot.getBoundingClientRect()));
+            moveTo(getBenchTarget(size, spot.getBoundingClientRect()));
             return;
           }
         }
         if (
-          (behaviorState === "sitting" || behaviorState === "perched") &&
-          restingSpotId
+          (behaviorState === "sitting" ||
+            behaviorState === "sleeping" ||
+            behaviorState === "waking-up") &&
+          restingAtBench
         ) {
-          const spot = getRestSpotElement(restingSpotId);
+          const spot = getBenchElement();
           if (spot) {
-            const target = getRestSpotTarget(
-              restingSpotId,
-              size,
-              spot.getBoundingClientRect(),
-            );
+            const target = getBenchTarget(size, spot.getBoundingClientRect());
             pos = target;
             xEl.style.transitionDuration = "650ms";
             yEl.style.transitionDuration = "650ms";
@@ -1928,9 +2270,11 @@ export default function PortfolioPet() {
             yEl.style.transitionTimingFunction = "ease-in-out";
             xEl.style.transform = `translate3d(${target.x.toFixed(1)}px, 0, 0)`;
             yEl.style.transform = `translate3d(0, ${target.y.toFixed(1)}px, 0)`;
-            if (moveTimer !== undefined) clearTimeout(moveTimer);
-            moveTimer = setTimeout(beginWakingUp, 1200);
           }
+          return;
+        }
+        if (perchTarget && isPerchBehavior()) {
+          if (!updatePerchPosition()) abandonPerch();
           return;
         }
         const moved = Math.abs(nx - pos.x) > 0.5 || Math.abs(ny - pos.y) > 0.5;
@@ -2038,6 +2382,7 @@ export default function PortfolioPet() {
         clearTimers();
         moving = false;
         clearRestPose();
+        clearPerchPose();
         setBehavior("idle");
         resetMovementAnimation();
 
@@ -2061,10 +2406,12 @@ export default function PortfolioPet() {
     rootEl.dataset.expr = "normal";
     rootEl.dataset.act = "rest";
     clearRestPose();
+    clearPerchPose();
     setBehavior("idle");
     rootEl.removeAttribute("data-greeting");
     rootEl.removeAttribute("data-scroll-motion");
     rootEl.removeAttribute("data-paused");
+    rootEl.removeAttribute("data-moving");
 
     const initialSize = petSize();
     const initialBounds = getPetBounds(initialSize);
@@ -2136,6 +2483,7 @@ export default function PortfolioPet() {
       window.removeEventListener("pointermove", onPointerMove);
       rootEl.removeAttribute("data-greeting");
       rootEl.removeAttribute("data-dragging");
+      rootEl.removeAttribute("data-moving");
       rootEl.removeAttribute("data-drop-bounce");
       rootEl.removeAttribute("data-transform");
       rootEl.removeAttribute("data-transform-pop");
@@ -2144,6 +2492,7 @@ export default function PortfolioPet() {
       rootEl.removeAttribute("data-cursor-mood");
       rootEl.removeAttribute("data-wink");
       clearRestPose();
+      clearPerchPose();
       setBehavior("idle");
       if (audioRef.current) {
         try {
@@ -2184,20 +2533,6 @@ export default function PortfolioPet() {
             <path className="pet-bench-support" d="M18 16v9m28-9v9" />
           </svg>
         </div>
-        <div className="pet-rest-spot pet-rest-spot--tree" data-rest-spot="tree">
-          <svg viewBox="0 0 64 84" focusable="false">
-            <path className="pet-tree-trunk" d="M32 37v42m0-28L14 40m18 18 18-17" />
-            <g className="pet-tree-leaves">
-              <circle cx="18" cy="27" r="13" />
-              <circle cx="32" cy="20" r="15" />
-              <circle cx="47" cy="28" r="12" />
-              <circle cx="30" cy="34" r="13" />
-            </g>
-            <path className="pet-tree-branch" d="M13 43h38" />
-            <circle className="pet-tree-highlight" cx="25" cy="17" r="2" />
-            <circle className="pet-tree-highlight" cx="43" cy="25" r="1.5" />
-          </svg>
-        </div>
       </div>
       <div ref={axisXRef} className="pet-axis-x">
         <div ref={axisYRef} className="pet-axis-y">
@@ -2225,6 +2560,11 @@ export default function PortfolioPet() {
                   </span>
                 ))}
               </span>
+            </span>
+            <span className="pet-sleep-symbols" aria-hidden="true">
+              <span>Z</span>
+              <span>z</span>
+              <span>z</span>
             </span>
           </button>
         </div>

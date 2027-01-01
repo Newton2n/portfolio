@@ -34,6 +34,9 @@ export default function ProjectCard({
 
   return (
     <div
+      data-pet-perch="true"
+      data-pet-perch-edge="top-left"
+      data-pet-perch-clickable="true"
       className="group relative block rounded overflow-hidden border border-neutral-300 dark:border-neutral-700 transition-all duration-300 hover:border-neutral-900 dark:hover:border-white hover:shadow-md hover:scale-105 w-[300px] h-[220px] bg-white dark:bg-black cursor-pointer flex flex-col justify-between"
       onMouseEnter={playVideo}
       onMouseLeave={pauseVideo}

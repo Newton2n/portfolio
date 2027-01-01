@@ -134,6 +134,8 @@ const AboutPage = () => {
               <div
                 className="w-full rounded border-2 border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-950 p-6 font-mono text-sm text-neutral-700 dark:text-neutral-300 space-y-4 shadow-md"
                 aria-label="Developer profile configuration"
+                data-pet-perch="true"
+                data-pet-perch-edge="top-left"
               >
                 {/* Terminal Header */}
                 <div className="flex items-center gap-2 border-b border-neutral-300 dark:border-neutral-800 pb-3">
