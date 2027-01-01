@@ -4,6 +4,7 @@ import "./globals.css";
 
 import ClientWrapper from "@/components/layout/ClientWrapper";
 import Footer from "@/components/layout/Footer";
+import PortfolioPet from "@/components/PortfolioPet";
 import { ThemeProviderWrapper } from "@/providers/ThemeProvider";
 
 import { Analytics } from "@vercel/analytics/next";
@@ -95,6 +96,8 @@ export default function RootLayout({
           </div>
 
           <Footer />
+
+          <PortfolioPet />
         </ThemeProviderWrapper>
 
         <script
