@@ -4,7 +4,11 @@ import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import Link from "next/link";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { Menu, X, Github } from "lucide-react";
+import { Github, Menu, Volume2, VolumeX, X } from "lucide-react";
+import {
+  PET_SOUND_CHANGE_EVENT,
+  PET_SOUND_PREFERENCE_KEY,
+} from "@/lib/pet-sound";
 
 const tabs = [
   { label: "Home", href: "/", anchorId: "#home" },
@@ -14,6 +18,76 @@ const tabs = [
   { label: "Projects", href: "/project", anchorId: "#projects" },
   { label: "Contact", href: "/contact-me", anchorId: "#contact" },
 ];
+
+function updatePetSoundToggle(toggle: HTMLButtonElement | null, enabled: boolean) {
+  if (!toggle) return;
+
+  const label = enabled ? "Mute pet sounds" : "Unmute pet sounds";
+  toggle.dataset.muted = String(!enabled);
+  toggle.setAttribute("aria-label", label);
+  toggle.setAttribute("aria-pressed", String(!enabled));
+  toggle.title = label;
+}
+
+function PetSoundToggle() {
+  const toggleRef = useRef<HTMLButtonElement>(null);
+  const soundEnabledRef = useRef(true);
+
+  useEffect(() => {
+    let enabled = true;
+    try {
+      enabled = window.localStorage.getItem(PET_SOUND_PREFERENCE_KEY) !== "muted";
+    } catch (error) {
+      console.error("Could not read the pet sound preference.", error);
+    }
+
+    soundEnabledRef.current = enabled;
+    updatePetSoundToggle(toggleRef.current, enabled);
+  }, []);
+
+  function toggleSound() {
+    const enabled = !soundEnabledRef.current;
+    soundEnabledRef.current = enabled;
+    updatePetSoundToggle(toggleRef.current, enabled);
+
+    try {
+      window.localStorage.setItem(
+        PET_SOUND_PREFERENCE_KEY,
+        enabled ? "enabled" : "muted",
+      );
+    } catch (error) {
+      console.error("Could not save the pet sound preference.", error);
+    }
+
+    window.dispatchEvent(
+      new CustomEvent(PET_SOUND_CHANGE_EVENT, { detail: enabled }),
+    );
+  }
+
+  return (
+    <button
+      ref={toggleRef}
+      type="button"
+      className="header-pet-sound-toggle p-2 transition-all duration-200 hover:scale-110 active:scale-95 text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white cursor-pointer"
+      data-muted="false"
+      aria-label="Mute pet sounds"
+      aria-pressed="false"
+      title="Mute pet sounds"
+      onClick={toggleSound}
+    >
+      <Volume2
+        className="pet-sound-icon--enabled w-5 h-5"
+        aria-hidden="true"
+        focusable="false"
+      />
+      <VolumeX
+        className="pet-sound-icon--muted w-5 h-5"
+        aria-hidden="true"
+        focusable="false"
+      />
+    </button>
+  );
+}
 
 export default function Header() {
   const headerRef = useRef<HTMLElement | null>(null);
@@ -145,6 +219,7 @@ export default function Header() {
             </a>
 
             <div className="w-px h-4 bg-neutral-200 dark:bg-neutral-800" />
+            <PetSoundToggle />
             <ThemeToggle />
 
             <button
