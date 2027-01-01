@@ -168,7 +168,10 @@ html, body {
    click-through everywhere else. */
 .pet-actor {
   position: absolute;
-  inset: 0;
+  top: 0;
+  left: 0;
+  width: var(--pet-size);
+  height: var(--pet-size);
   display: block;
   margin: 0;
   padding: 0;

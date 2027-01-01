@@ -339,9 +339,10 @@ export default function PortfolioPet() {
   const axisYRef = useRef<HTMLDivElement>(null);
   const actorRef = useRef<HTMLButtonElement>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const dragAudioContextRef = useRef<AudioContext | null>(null);
   const lastInteractionVoiceAtRef = useRef(Number.NEGATIVE_INFINITY);
   const interactionVoiceIndexRef = useRef(0);
-  const dragVoiceIndexRef = useRef(0);
+  const lastDragVoiceIndexRef = useRef(-1);
   const soundEnabledRef = useRef(true);
 
   useEffect(() => {
@@ -358,7 +359,16 @@ export default function PortfolioPet() {
       if (typeof nextEnabled !== "boolean") return;
 
       soundEnabledRef.current = nextEnabled;
-      if (!nextEnabled) audioRef.current?.pause();
+      if (!nextEnabled) {
+        audioRef.current?.pause();
+        const context = dragAudioContextRef.current;
+        dragAudioContextRef.current = null;
+        if (context) {
+          void context.close().catch((error: unknown) => {
+            console.error("Could not close pet movement audio.", error);
+          });
+        }
+      }
     };
     window.addEventListener(PET_SOUND_CHANGE_EVENT, onSoundPreferenceChange);
     return () =>
@@ -403,6 +413,10 @@ export default function PortfolioPet() {
     let clickSuppressTimer: ReturnType<typeof setTimeout> | undefined;
     let greeting = false;
     let dragging = false;
+    let lastDragVoiceAt = Number.NEGATIVE_INFINITY;
+    let lastDragSoundAt = Number.NEGATIVE_INFINITY;
+    let lastDragSoundPosition: Point | undefined;
+    let dragSoundStep = 0;
     let suppressNextClick = false;
     let pointerSession:
       | {
@@ -600,10 +614,85 @@ export default function PortfolioPet() {
     }
 
     function playDragVoice() {
-      const voice = DRAG_VOICES[dragVoiceIndexRef.current];
-      dragVoiceIndexRef.current =
-        (dragVoiceIndexRef.current + 1) % DRAG_VOICES.length;
+      let voiceIndex = Math.floor(Math.random() * DRAG_VOICES.length);
+      if (DRAG_VOICES.length > 1 && voiceIndex === lastDragVoiceIndexRef.current) {
+        voiceIndex = (voiceIndex + 1) % DRAG_VOICES.length;
+      }
+      lastDragVoiceIndexRef.current = voiceIndex;
+      lastDragVoiceAt = performance.now();
+      const voice = DRAG_VOICES[voiceIndex];
       playVoice(voice, true);
+    }
+
+    function playDragEffect(kind: "start" | "move" | "drop") {
+      if (!soundEnabledRef.current) return;
+
+      const AudioContextConstructor = window.AudioContext;
+      if (!AudioContextConstructor) return;
+
+      try {
+        const context =
+          dragAudioContextRef.current ??
+          new AudioContextConstructor();
+        dragAudioContextRef.current = context;
+        if (context.state === "suspended") {
+          void context.resume().catch((error: unknown) => {
+            console.error("Could not resume pet movement audio.", error);
+          });
+        }
+
+        const notes =
+          kind === "drop"
+            ? [587.33, 440, 523.25]
+            : kind === "start"
+              ? [783.99, 1046.5]
+              : [659.25 + (dragSoundStep % 3) * 65, 987.77];
+        const now = context.currentTime;
+        notes.forEach((frequency, index) => {
+          const oscillator = context.createOscillator();
+          const volume = context.createGain();
+          const startsAt = now + index * (kind === "drop" ? 0.09 : 0.055);
+          const duration = kind === "drop" ? 0.18 : 0.13;
+
+          oscillator.type = "sine";
+          oscillator.frequency.setValueAtTime(frequency, startsAt);
+          volume.gain.setValueAtTime(0.0001, startsAt);
+          volume.gain.linearRampToValueAtTime(0.022, startsAt + 0.018);
+          volume.gain.exponentialRampToValueAtTime(
+            0.0001,
+            startsAt + duration,
+          );
+          oscillator.connect(volume);
+          volume.connect(context.destination);
+          oscillator.onended = () => {
+            oscillator.disconnect();
+            volume.disconnect();
+          };
+          oscillator.start(startsAt);
+          oscillator.stop(startsAt + duration);
+        });
+      } catch (error) {
+        console.error("Could not play pet movement audio.", error);
+      }
+    }
+
+    function maybePlayDragMovementEffects(x: number, y: number) {
+      const now = performance.now();
+      if (
+        lastDragSoundPosition &&
+        Math.hypot(
+          x - lastDragSoundPosition.x,
+          y - lastDragSoundPosition.y,
+        ) >= 20 &&
+        now - lastDragSoundAt >= 420
+      ) {
+        lastDragSoundPosition = { x, y };
+        lastDragSoundAt = now;
+        dragSoundStep += 1;
+        playDragEffect("move");
+      }
+
+      if (now - lastDragVoiceAt >= 5000) playDragVoice();
     }
 
     function clearGreetTimer() {
@@ -695,6 +784,8 @@ export default function PortfolioPet() {
       yEl.style.transition = "";
       rootEl.dataset.expr = "normal";
       rootEl.dataset.dropBounce = "true";
+      playDragVoice();
+      playDragEffect("drop");
 
       if (dropTimer !== undefined) clearTimeout(dropTimer);
       dropTimer = setTimeout(() => {
@@ -745,9 +836,12 @@ export default function PortfolioPet() {
         rootEl.dataset.dragging = "true";
         rootEl.dataset.expr = "happy";
         rootEl.dataset.act = "rest";
-        xEl.style.transition = "transform 45ms linear";
-        yEl.style.transition = "transform 45ms linear";
+        xEl.style.transition = "none";
+        yEl.style.transition = "none";
+        lastDragSoundPosition = { x: pos.x, y: pos.y };
+        lastDragSoundAt = performance.now();
         playDragVoice();
+        playDragEffect("start");
       }
 
       e.preventDefault();
@@ -758,6 +852,7 @@ export default function PortfolioPet() {
       };
       xEl.style.transform = `translate3d(${pos.x.toFixed(1)}px, 0, 0)`;
       yEl.style.transform = `translate3d(0, ${pos.y.toFixed(1)}px, 0)`;
+      maybePlayDragMovementEffects(pos.x, pos.y);
     }
 
     function endPointerSession(e: PointerEvent, cancelled: boolean) {
@@ -1078,6 +1173,13 @@ export default function PortfolioPet() {
             // Ignore paused audio errors.
           }
         }
+        if (dragAudioContextRef.current) {
+          const context = dragAudioContextRef.current;
+          dragAudioContextRef.current = null;
+          void context.close().catch((error: unknown) => {
+            console.error("Could not close pet movement audio.", error);
+          });
+        }
         clearTimers();
         rootEl.setAttribute("data-paused", "true");
       } else {
@@ -1175,9 +1277,18 @@ export default function PortfolioPet() {
       if (audioRef.current) {
         try {
           audioRef.current.pause();
+          audioRef.current.removeAttribute("src");
+          audioRef.current.load();
         } catch {
           // Ignore paused audio errors.
         }
+      }
+      if (dragAudioContextRef.current) {
+        const context = dragAudioContextRef.current;
+        dragAudioContextRef.current = null;
+        void context.close().catch((error: unknown) => {
+          console.error("Could not close pet movement audio.", error);
+        });
       }
     };
   }, [pathname]);
@@ -1200,7 +1311,7 @@ export default function PortfolioPet() {
             ref={actorRef}
             type="button"
             className="pet-actor"
-            aria-label="Say hi to the little digital pet"
+            aria-label="Say hi to the little digital pet; drag to move"
           >
             <span className="pet-scroll-motion">
               <span className="pet-scroll-bob">
