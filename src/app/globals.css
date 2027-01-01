@@ -164,9 +164,8 @@ html, body {
   transform: translateX(-50%) translateY(0) scale(1);
 }
 
-/* Actor handles facing direction (scale) and the current movement mood.
-   It is also the pet's only interactive hit area; the surrounding fixed
-   layer stays click-through so the page is never blocked. */
+/* Actor handles movement, greeting and drag input; the fixed layer stays
+   click-through everywhere else. */
 .pet-actor {
   position: absolute;
   inset: 0;
@@ -178,9 +177,9 @@ html, body {
   appearance: none;
   font: inherit;
   color: inherit;
-  cursor: pointer;
+  cursor: grab;
   pointer-events: auto;
-  touch-action: manipulation;
+  touch-action: none;
   -webkit-tap-highlight-color: transparent;
   transform-origin: 50% 82%;
   transition: scale 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
@@ -402,6 +401,78 @@ html, body {
 
 .portfolio-pet[data-voice-react="true"]:not([data-greeting="true"]) .pet-actor {
   animation: pet-greet-bounce 0.9s cubic-bezier(0.3, 0, 0.4, 1) 1 both;
+}
+
+.portfolio-pet[data-dragging="true"] .pet-actor {
+  animation: pet-being-carried 0.42s ease-in-out infinite alternate;
+  cursor: grabbing;
+}
+
+.portfolio-pet[data-dragging="true"] .pet-arm--left {
+  animation: pet-carry-arm-left 0.42s ease-in-out infinite alternate;
+}
+
+.portfolio-pet[data-dragging="true"] .pet-arm--right {
+  animation: pet-carry-arm-right 0.42s ease-in-out infinite alternate;
+}
+
+.portfolio-pet[data-dragging="true"] .pet-feet {
+  animation: pet-carry-feet 0.36s ease-in-out infinite alternate;
+}
+
+.portfolio-pet[data-drop-bounce="true"] .pet-actor {
+  animation: pet-drop-bounce 0.48s cubic-bezier(0.3, 0, 0.4, 1) both;
+}
+
+@keyframes pet-being-carried {
+  from {
+    transform: translateY(-1px) rotate(5deg);
+  }
+  to {
+    transform: translateY(-3px) rotate(9deg);
+  }
+}
+
+@keyframes pet-carry-arm-left {
+  from {
+    transform: rotate(48deg);
+  }
+  to {
+    transform: rotate(70deg);
+  }
+}
+
+@keyframes pet-carry-arm-right {
+  from {
+    transform: rotate(-48deg);
+  }
+  to {
+    transform: rotate(-70deg);
+  }
+}
+
+@keyframes pet-carry-feet {
+  from {
+    transform: translateY(-1px) rotate(-8deg);
+  }
+  to {
+    transform: translateY(2px) rotate(8deg);
+  }
+}
+
+@keyframes pet-drop-bounce {
+  0% {
+    transform: translateY(-2px) scale(1.02, 0.98);
+  }
+  38% {
+    transform: translateY(-4px) scale(0.98, 1.04);
+  }
+  72% {
+    transform: translateY(1px) scale(1.03, 0.96);
+  }
+  100% {
+    transform: translateY(0) scale(1, 1);
+  }
 }
 
 /* Three soft pastel variations of the same tiny pet */
@@ -707,5 +778,17 @@ html, body {
 
   .portfolio-pet[data-greeting="true"] .pet-arm--right {
     transform: rotate(-150deg) !important;
+  }
+
+  .portfolio-pet[data-dragging="true"] .pet-actor {
+    transform: rotate(7deg);
+  }
+
+  .portfolio-pet[data-dragging="true"] .pet-arm--left {
+    transform: rotate(60deg);
+  }
+
+  .portfolio-pet[data-dragging="true"] .pet-arm--right {
+    transform: rotate(-60deg);
   }
 }
