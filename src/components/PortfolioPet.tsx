@@ -114,7 +114,7 @@ const TRANSFORM_VARIANTS = [
   },
 ] as const;
 
-const PET_VOICE_VOLUME = 0.1;
+const PET_VOICE_VOLUME = 0.7; // 70% of full volume, so it is audible but not startling or annoying.
 
 // Different easing per axis bends the straight line into a soft curve.
 const X_EASINGS = [
