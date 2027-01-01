@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
+import { Volume2, VolumeX } from "lucide-react";
 
 /**
  * PortfolioPet
@@ -32,6 +33,8 @@ const INTERACTION_VOICES = [
 ] as const;
 
 const PET_VOICE_VOLUME = 0.1;
+const PET_SOUND_PREFERENCE_KEY = "portfolio-pet-sound-enabled";
+const PET_SOUND_CONTROL_EXTENT = 28;
 
 // Different easing per axis bends the straight line into a soft curve.
 const X_EASINGS = [
@@ -106,7 +109,7 @@ function getPetBounds(size: number): Bounds {
     vh,
     edge,
     minX: edge,
-    maxX: Math.max(edge, vw - size - edge),
+    maxX: Math.max(edge, vw - size - edge - PET_SOUND_CONTROL_EXTENT),
     minY: edge,
     maxY: Math.max(edge, vh - size - edge),
   };
@@ -323,6 +326,17 @@ function PetForm() {
   );
 }
 
+function updateSoundToggle(toggle: HTMLButtonElement | null, enabled: boolean) {
+  if (!toggle) return;
+
+  const label = enabled ? "Mute pet sounds" : "Unmute pet sounds";
+  toggle.dataset.muted = String(!enabled);
+  toggle.dataset.preferenceReady = "true";
+  toggle.setAttribute("aria-label", label);
+  toggle.setAttribute("aria-pressed", String(!enabled));
+  toggle.title = label;
+}
+
 export default function PortfolioPet() {
   const pathname = usePathname();
   const rootRef = useRef<HTMLDivElement>(null);
@@ -332,6 +346,35 @@ export default function PortfolioPet() {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const lastInteractionVoiceAtRef = useRef(Number.NEGATIVE_INFINITY);
   const interactionVoiceIndexRef = useRef(0);
+  const soundEnabledRef = useRef(true);
+  const soundToggleRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    let enabled = true;
+    try {
+      enabled = window.localStorage.getItem(PET_SOUND_PREFERENCE_KEY) !== "muted";
+    } catch (error) {
+      console.error("Could not read the pet sound preference.", error);
+    }
+    soundEnabledRef.current = enabled;
+    updateSoundToggle(soundToggleRef.current, enabled);
+  }, []);
+
+  function toggleSound() {
+    const enabled = !soundEnabledRef.current;
+    soundEnabledRef.current = enabled;
+    updateSoundToggle(soundToggleRef.current, enabled);
+    if (!enabled) audioRef.current?.pause();
+
+    try {
+      window.localStorage.setItem(
+        PET_SOUND_PREFERENCE_KEY,
+        enabled ? "enabled" : "muted",
+      );
+    } catch (error) {
+      console.error("Could not save the pet sound preference.", error);
+    }
+  }
 
   useEffect(() => {
     const root = rootRef.current;
@@ -494,15 +537,18 @@ export default function PortfolioPet() {
     }
 
     function playInteractionVoice() {
+      const soundEnabled = soundEnabledRef.current;
       const now = performance.now();
-      if (now - lastInteractionVoiceAtRef.current < 2000) return;
-      lastInteractionVoiceAtRef.current = now;
+      if (soundEnabled && now - lastInteractionVoiceAtRef.current < 2000) return;
 
       const voice = INTERACTION_VOICES[interactionVoiceIndexRef.current];
       interactionVoiceIndexRef.current =
         (interactionVoiceIndexRef.current + 1) % INTERACTION_VOICES.length;
 
       showVoiceReaction(voice.phrase);
+      if (!soundEnabled) return;
+
+      lastInteractionVoiceAtRef.current = now;
       try {
         let player = audioRef.current;
         if (!player) {
@@ -967,6 +1013,30 @@ export default function PortfolioPet() {
                 ))}
               </span>
             </span>
+          </button>
+          <button
+            ref={soundToggleRef}
+            type="button"
+            className="pet-sound-toggle"
+            data-muted="false"
+            data-preference-ready="false"
+            aria-label="Mute pet sounds"
+            aria-pressed="false"
+            title="Mute pet sounds"
+            onClick={toggleSound}
+          >
+            <Volume2
+              className="pet-sound-icon--enabled"
+              size={14}
+              aria-hidden="true"
+              focusable="false"
+            />
+            <VolumeX
+              className="pet-sound-icon--muted"
+              size={14}
+              aria-hidden="true"
+              focusable="false"
+            />
           </button>
         </div>
       </div>

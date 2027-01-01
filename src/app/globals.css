@@ -240,6 +240,72 @@ html, body {
   outline-color: #34d399;
 }
 
+.pet-sound-toggle {
+  position: absolute;
+  top: 50%;
+  left: calc(100% + 8px);
+  z-index: 2;
+  display: grid;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  place-items: center;
+  border: 0;
+  border-radius: 9999px;
+  background: transparent;
+  color: #555653;
+  opacity: 0.72;
+  cursor: pointer;
+  pointer-events: auto;
+  transform: translateY(-50%);
+  transition:
+    background-color 0.16s ease,
+    color 0.16s ease,
+    opacity 0.16s ease,
+    transform 0.16s ease;
+}
+
+.pet-sound-toggle[data-preference-ready="false"] {
+  visibility: hidden;
+}
+
+.pet-sound-icon--muted,
+.pet-sound-toggle[data-muted="true"] .pet-sound-icon--enabled {
+  display: none;
+}
+
+.pet-sound-toggle[data-muted="true"] .pet-sound-icon--muted {
+  display: block;
+}
+
+.pet-sound-toggle:hover {
+  background: rgb(0 0 0 / 0.06);
+  opacity: 1;
+  transform: translateY(-50%) scale(1.05);
+}
+
+.pet-sound-toggle:active {
+  transform: translateY(-50%) scale(0.94);
+}
+
+.pet-sound-toggle:focus-visible {
+  outline: 2px solid #10b981;
+  outline-offset: 2px;
+  opacity: 1;
+}
+
+.dark .pet-sound-toggle {
+  color: #e5e5e1;
+}
+
+.dark .pet-sound-toggle:hover {
+  background: rgb(255 255 255 / 0.12);
+}
+
+.dark .pet-sound-toggle:focus-visible {
+  outline-color: #34d399;
+}
+
 .portfolio-pet[data-act="walk"] .pet-actor {
   animation: pet-walk 0.52s ease-in-out infinite;
 }
