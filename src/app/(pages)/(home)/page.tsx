@@ -4,6 +4,7 @@ import AboutPage from "@/components/AboutPage/AboutPage";
 import SkillsPage from "@/components/skillPage/SkillsPage";
 import ProjectSection from "@/components/ProjectPage/ProjectSection";
 import Connect from "@/components/ConnectPage/Connect";
+import ExperiencePage from "@/components/ExperiencePage/ExperiencePage";
 
 export const metadata: Metadata = {
   title: "Newton — Backend & Full-Stack Engineer",
@@ -16,6 +17,7 @@ const Page = () => {
     <>
       <Hero />
       <AboutPage />
+      <ExperiencePage />
       <SkillsPage />
       <ProjectSection />
       <Connect />

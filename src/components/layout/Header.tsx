@@ -10,6 +10,7 @@ const tabs = [
   { label: "Home", href: "/", anchorId: "#home" },
   { label: "About", href: "/about", anchorId: "#about" },
   { label: "Skills", href: "/skills", anchorId: "#skills" },
+  { label: "Experience", href: "/experience" },
   { label: "Projects", href: "/project", anchorId: "#projects" },
   { label: "Contact", href: "/contact-me", anchorId: "#contact" },
 ];
@@ -45,8 +46,10 @@ export default function Header() {
       if (pathname === "/") {
         const scrollPosition = window.scrollY + 120;
         tabs.forEach((tab) => {
+          if (!tab.anchorId) return;
+
           // Use anchor IDs for home page sections
-          const element = document.querySelector(tab.anchorId!);
+          const element = document.querySelector(tab.anchorId);
           if (element instanceof HTMLElement) {
             if (
               element.offsetTop <= scrollPosition &&

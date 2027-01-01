@@ -1,16 +1,13 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef } from "react";
-import {
-  FaLinkedinIn,
-  FaGithub,
-  FaFacebook,
-} from "react-icons/fa";
+import { FaLinkedinIn, FaGithub, FaFacebook } from "react-icons/fa";
 import {
   FaXTwitter,
   FaDownload,
   FaXmark,
   FaSpinner,
+  FaEye,
 } from "react-icons/fa6";
 import Image from "next/image";
 
@@ -28,23 +25,14 @@ const Hero = () => {
   });
 
   // Resume
-  const fileId = "1R-KEWLM93x6LVnfwzp654K20gLv5QR9D";
+  const fileId = "1G-E_Ph04ifRyzB0pumXx9xwoZfSOddVj";
 
   const downloadUrl = `https://drive.google.com/uc?export=download&id=${fileId}`;
 
   const previewPdfUrl = `https://docs.google.com/gview?url=https://drive.google.com/uc?id=${fileId}&embedded=true`;
 
-  // Open resume
+  // Open resume preview only
   const handleResumeAction = () => {
-    const link = document.createElement("a");
-
-    link.href = downloadUrl;
-    link.download = "Newton_Resume.pdf";
-
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-
     setIsLoadingIframe(true);
     setIsResumeModalOpen(true);
   };
@@ -97,11 +85,9 @@ const Hero = () => {
     const dx = e.clientX - dragStart.x;
     const dy = e.clientY - dragStart.y;
 
-    viewerContainerRef.current.scrollLeft =
-      scrollStart.left - dx;
+    viewerContainerRef.current.scrollLeft = scrollStart.left - dx;
 
-    viewerContainerRef.current.scrollTop =
-      scrollStart.top - dy;
+    viewerContainerRef.current.scrollTop = scrollStart.top - dy;
   };
 
   // Stop dragging
@@ -171,15 +157,12 @@ const Hero = () => {
               <button
                 type="button"
                 onClick={handleResumeAction}
-                aria-label="Download and preview Newton's resume"
+                aria-label="View Newton's resume"
                 className="inline-flex items-center justify-center gap-2 px-6 py-3 bg-neutral-900 hover:bg-neutral-800 dark:bg-white dark:hover:bg-neutral-200 text-white dark:text-black font-semibold text-sm rounded-xl transition-all shadow-md hover:shadow-lg active:scale-95 cursor-pointer"
               >
-                <FaDownload
-                  className="text-sm opacity-90"
-                  aria-hidden="true"
-                />
+                <FaEye className="text-sm opacity-90" aria-hidden="true" />
 
-                <span>Download Resume</span>
+                <span>View Resume</span>
               </button>
 
               {/* Social Links */}
@@ -261,17 +244,32 @@ const Hero = () => {
                 </h2>
               </div>
 
-              <button
-                type="button"
-                onClick={() => setIsResumeModalOpen(false)}
-                aria-label="Close resume preview"
-                className="p-1.5 rounded-lg text-neutral-400 hover:text-white hover:bg-neutral-800 transition-colors cursor-pointer"
-              >
-                <FaXmark
-                  className="text-base sm:text-lg"
-                  aria-hidden="true"
-                />
-              </button>
+              {/* Header Actions */}
+              <div className="flex items-center gap-2">
+                {/* Download PDF */}
+                <a
+                  href={downloadUrl}
+                  download="Newton_Resume.pdf"
+                  aria-label="Download resume PDF"
+                  className="inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg bg-white text-black text-[10px] sm:text-xs font-semibold hover:bg-neutral-200 transition-colors cursor-pointer"
+                >
+                  <FaDownload className="text-xs" aria-hidden="true" />
+                  <span>Download PDF</span>
+                </a>
+
+                {/* Close Button */}
+                <button
+                  type="button"
+                  onClick={() => setIsResumeModalOpen(false)}
+                  aria-label="Close resume preview"
+                  className="p-1.5 rounded-lg text-neutral-400 hover:text-white hover:bg-neutral-800 transition-colors cursor-pointer"
+                >
+                  <FaXmark
+                    className="text-base sm:text-lg"
+                    aria-hidden="true"
+                  />
+                </button>
+              </div>
             </div>
 
             {/* PDF Viewer */}
@@ -303,9 +301,7 @@ const Hero = () => {
               <iframe
                 src={previewPdfUrl}
                 className={`w-full h-full border-none ${
-                  isDragging
-                    ? "pointer-events-none"
-                    : "pointer-events-auto"
+                  isDragging ? "pointer-events-none" : "pointer-events-auto"
                 }`}
                 title="Newton's Resume"
                 onLoad={() => setIsLoadingIframe(false)}
