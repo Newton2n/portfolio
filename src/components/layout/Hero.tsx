@@ -104,7 +104,11 @@ const Hero = () => {
       >
         <div className="max-w-4xl mx-auto flex flex-col md:flex-row items-center gap-8 md:gap-12">
           {/* Profile Image */}
-          <div className="flex-shrink-0 relative rounded-full border-4 border-neutral-100 dark:border-neutral-900 overflow-hidden shadow-xl">
+          <div
+            data-pet-perch="true"
+            data-pet-perch-edge="top-left"
+            className="flex-shrink-0 relative rounded-full border-4 border-neutral-100 dark:border-neutral-900 overflow-hidden shadow-xl"
+          >
             <Image
               src="/image/my-image1.webp"
               alt="Newton, backend and full-stack developer"
@@ -134,7 +138,11 @@ const Hero = () => {
             </h1>
 
             {/* Introduction */}
-            <p className="text-sm sm:text-base md:text-lg text-neutral-600 dark:text-neutral-400 mb-6 leading-relaxed max-w-md">
+            <p
+              data-pet-perch="true"
+              data-pet-perch-edge="top-left"
+              className="text-sm sm:text-base md:text-lg text-neutral-600 dark:text-neutral-400 mb-6 leading-relaxed max-w-md"
+            >
               I build backend-focused full-stack applications with{" "}
               <span className="font-semibold text-neutral-900 dark:text-white">
                 Node.js
@@ -156,6 +164,8 @@ const Hero = () => {
               {/* Resume Button */}
               <button
                 type="button"
+                data-pet-perch="true"
+                data-pet-perch-edge="top-left"
                 onClick={handleResumeAction}
                 aria-label="View Newton's resume"
                 className="inline-flex items-center justify-center gap-2 px-6 py-3 bg-neutral-900 hover:bg-neutral-800 dark:bg-white dark:hover:bg-neutral-200 text-white dark:text-black font-semibold text-sm rounded-xl transition-all shadow-md hover:shadow-lg active:scale-95 cursor-pointer"
