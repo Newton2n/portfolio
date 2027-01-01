@@ -80,7 +80,7 @@ export default function ExperienceModal({
         className="relative z-10 w-full max-w-2xl overflow-y-auto rounded-xl border border-neutral-200 bg-white p-6 shadow-2xl animate-in fade-in zoom-in-95 duration-200 max-h-[90vh] dark:border-neutral-800 dark:bg-black sm:p-8"
       >
         {/* Close Button */}
-        <div className="sticky top-0 z-10 -mx-1 mb-4 flex justify-end bg-white/90 pb-2 backdrop-blur-sm dark:bg-black/90">
+        <div className="sticky top-0 z-10 -mx-1 mb-4 flex justify-end">
           <button
             type="button"
             onClick={onClose}
