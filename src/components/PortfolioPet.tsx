@@ -8,7 +8,7 @@ import { usePathname } from "next/navigation";
  *
  * A tiny wandering digital pet that lives in a fixed, click-through layer on
  * top of the portfolio. It explores empty space around the page, stays clear
- * of text/interactive elements, and shifts between three soft pastel colors.
+ * of text/interactive elements, and shifts between three neutral off-white tones.
  *
  * Performance notes:
  * - Wandering and idle life use CSS; JS picks waypoints and coalesces scroll
@@ -18,7 +18,7 @@ import { usePathname } from "next/navigation";
  * - `prefers-reduced-motion: reduce` renders it as a stationary companion.
  */
 
-const FORMS = ["teal", "sky", "cream"] as const;
+const FORMS = ["cream", "stone", "chalk"] as const;
 
 const MOVE_ACTS = ["walk", "float", "bounce"] as const;
 const REST_ACTS = ["look", "rest"] as const;
@@ -281,61 +281,42 @@ function PetForm() {
       focusable="false"
     >
       <path
-        d="M31.5 16 C29.5 11 30.5 7 34 4.5"
-        className="pet-sprout-stem"
-        strokeLinecap="round"
-      />
-      <ellipse
-        cx="35.2"
-        cy="4.8"
-        rx="3.1"
-        ry="2.2"
-        transform="rotate(-24 35.2 4.8)"
-        className="pet-sprout-tip"
-      />
-
-      <path
-        d="M32 13 C26.5 11 22 13 19 17 C12.5 18.5 9.5 25 10 33.5 C10.5 45 18.5 51.5 32 52 C45.5 51.5 53.5 45 54 33.5 C54.5 25 51.5 18.5 45 17 C42 13 37.5 11 32 13 Z"
+        d="M32 8.5 C19.5 8.5 12 17.5 12 30 V39 C12 48 19.5 54.5 32 54.5 C44.5 54.5 52 48 52 39 V30 C52 17.5 44.5 8.5 32 8.5 Z"
         className="pet-body"
       />
       <g className="pet-arm pet-arm--left">
         <path
-          d="M15 31 C11.5 31 9 34 8 37.5 C7 41 8 44 11.5 44 C15 44 17.5 40.5 18.5 37 Z"
+          d="M15 32 C11 31.5 8.5 34 8 37.5 C7.5 41 10 43 13.5 41.5 L18 37 Z"
           className="pet-limb"
         />
       </g>
       <g className="pet-arm pet-arm--right">
         <path
-          d="M49 31 C52.5 31 55 34 56 37.5 C57 41 56 44 52.5 44 C49 44 46.5 40.5 45.5 37 Z"
+          d="M49 32 C53 31.5 55.5 34 56 37.5 C56.5 41 54 43 50.5 41.5 L46 37 Z"
           className="pet-limb"
         />
       </g>
-      <ellipse cx="24" cy="55" rx="5.5" ry="3.4" className="pet-feet" />
-      <ellipse cx="40" cy="55" rx="5.5" ry="3.4" className="pet-feet" />
-      <ellipse cx="32" cy="44" rx="12" ry="5.5" className="pet-belly" />
+      <ellipse cx="23.5" cy="56" rx="5" ry="2.8" className="pet-feet" />
+      <ellipse cx="40.5" cy="56" rx="5" ry="2.8" className="pet-feet" />
+      <ellipse cx="32" cy="43" rx="11" ry="5.5" className="pet-belly" />
       <path
-        d="M17 25 C18.5 20.5 22 18 27 17"
+        d="M18 23 C19.5 18.5 23 15.5 28 14.5"
         className="pet-gloss"
         strokeLinecap="round"
       />
-      <ellipse cx="24" cy="23" rx="3.1" ry="1.5" className="pet-glint" />
 
       <g className="pet-eyes pet-eyes--open">
-        <ellipse cx="24" cy="30.5" rx="4.4" ry="5.4" className="pet-eye" />
-        <ellipse cx="40" cy="30.5" rx="4.4" ry="5.4" className="pet-eye" />
-        <circle cx="22.5" cy="28.5" r="1.45" className="pet-eye-sparkle" />
-        <circle cx="25.8" cy="32.5" r="0.75" className="pet-eye-sparkle" />
-        <circle cx="38.5" cy="28.5" r="1.45" className="pet-eye-sparkle" />
-        <circle cx="41.8" cy="32.5" r="0.75" className="pet-eye-sparkle" />
+        <ellipse cx="24" cy="30" rx="3.7" ry="4.6" className="pet-eye" />
+        <ellipse cx="40" cy="30" rx="3.7" ry="4.6" className="pet-eye" />
+        <circle cx="22.8" cy="28.4" r="1.1" className="pet-eye-sparkle" />
+        <circle cx="38.8" cy="28.4" r="1.1" className="pet-eye-sparkle" />
       </g>
       <g className="pet-eyes pet-eyes--happy">
-        <path d="M20.5 31.5 Q24 27 27.5 31.5" className="pet-smile" />
-        <path d="M36.5 31.5 Q40 27 43.5 31.5" className="pet-smile" />
+        <path d="M21 30.5 Q24 27.5 27 30.5" className="pet-smile" />
+        <path d="M37 30.5 Q40 27.5 43 30.5" className="pet-smile" />
       </g>
 
-      <ellipse cx="18.5" cy="37.5" rx="2.8" ry="1.6" className="pet-cheek" />
-      <ellipse cx="45.5" cy="37.5" rx="2.8" ry="1.6" className="pet-cheek" />
-      <path d="M29 38 Q32 41.8 35 38" className="pet-smile pet-mouth" />
+      <path d="M29.5 37 Q32 39.5 34.5 37" className="pet-smile pet-mouth" />
     </svg>
   );
 }
@@ -525,10 +506,10 @@ export default function PortfolioPet() {
         if (!player) {
           player = new Audio();
           player.preload = "none";
-          player.volume = 0.32;
           audioRef.current = player;
         }
 
+        player.volume = 0.3;
         player.pause();
         player.onended = () => hideVoiceBubbleAfter(300);
         player.src = `/sounds/pet-voices/${voice.audioSource}`;
@@ -661,7 +642,7 @@ export default function PortfolioPet() {
 
       // Ghosts drift, the others mostly walk or hop.
       const act =
-        FORMS[formIdx] === "sky" && Math.random() < 0.55
+        FORMS[formIdx] === "stone" && Math.random() < 0.55
           ? "float"
           : pick(MOVE_ACTS);
       rootEl.dataset.act = act;
@@ -959,7 +940,7 @@ export default function PortfolioPet() {
     <div
       ref={rootRef}
       className="portfolio-pet"
-      data-form="teal"
+      data-form="cream"
       data-expr="normal"
       data-act="rest"
     >

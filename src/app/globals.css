@@ -32,7 +32,7 @@ html, body {
  * Movement, wandering and relocation are driven by transforms + transitions.
  */
 .portfolio-pet {
-  --pet-size: 1.875rem; /* 30px on mobile */
+  --pet-size: 1.5rem; /* 24px on mobile */
   position: fixed;
   inset: 0;
   z-index: 20;
@@ -49,13 +49,13 @@ html, body {
 
 @media (min-width: 40rem) {
   .portfolio-pet {
-    --pet-size: 2.125rem; /* 34px */
+    --pet-size: 1.625rem; /* 26px */
   }
 }
 
 @media (min-width: 64rem) {
   .portfolio-pet {
-    --pet-size: 2.25rem; /* 36px */
+    --pet-size: 1.75rem; /* 28px */
   }
 }
 
@@ -85,18 +85,18 @@ html, body {
   position: absolute;
   left: 50%;
   bottom: 1px;
-  width: 46%;
-  height: 7%;
-  margin-left: -23%;
+  width: 38%;
+  height: 5%;
+  margin-left: -19%;
   border-radius: 9999px;
-  background: rgb(119 79 82 / 0.14);
+  background: rgb(40 40 38 / 0.1);
   filter: blur(1.2px);
   transform-origin: center;
   animation: pet-shadow-pulse 2.6s ease-in-out infinite alternate;
 }
 
 .dark .pet-shadow {
-  background: rgb(203 179 231 / 0.2);
+  background: rgb(220 220 214 / 0.12);
 }
 
 @keyframes pet-shadow-pulse {
@@ -350,9 +350,9 @@ html, body {
   pointer-events: none;
 }
 
-.portfolio-pet[data-form="teal"] .pet-form--teal,
-.portfolio-pet[data-form="sky"] .pet-form--sky,
-.portfolio-pet[data-form="cream"] .pet-form--cream {
+.portfolio-pet[data-form="cream"] .pet-form--cream,
+.portfolio-pet[data-form="stone"] .pet-form--stone,
+.portfolio-pet[data-form="chalk"] .pet-form--chalk {
   opacity: 1;
   transform: translateY(0) scale(1) rotate(0deg);
 }
@@ -362,59 +362,44 @@ html, body {
   width: 100%;
   height: 100%;
   overflow: visible;
+  transform: scale(1.08);
 }
 
-/* Warm highlights and orange accents carry across the pastel color shifts. */
+/* Three closely related off-white tones keep the pet legible in either theme. */
 .pet-form--cream {
-  --pet-body-fill: #fff1d2;
-  --pet-body-line: #c79b6a;
-  --pet-limb-fill: #f3d9a9;
-  --pet-foot-fill: #d6a461;
-  --pet-eye-fill: #3c5155;
-  --pet-mouth-fill: #536f70;
-  --pet-cheek-fill: #eb9a4f;
-  --pet-sprout-fill: #54b9ad;
+  --pet-body-fill: #f2efe7;
+  --pet-body-line: #353634;
+  --pet-shade-fill: #e8e4dc;
+  --pet-limb-fill: #dfdbd1;
+  --pet-foot-fill: #cdc8be;
+  --pet-eye-fill: #282a29;
+  --pet-mouth-fill: #383936;
 }
 
-.pet-form--teal {
-  --pet-body-fill: #a9ddd5;
-  --pet-body-line: #559c98;
-  --pet-limb-fill: #82c9c1;
-  --pet-foot-fill: #579997;
-  --pet-eye-fill: #284b53;
-  --pet-mouth-fill: #427477;
-  --pet-cheek-fill: #ed9c52;
-  --pet-sprout-fill: #f0a04f;
+.pet-form--stone {
+  --pet-body-fill: #eeefec;
+  --pet-body-line: #383a39;
+  --pet-shade-fill: #e3e5e1;
+  --pet-limb-fill: #d9dbd7;
+  --pet-foot-fill: #c9cbc6;
+  --pet-eye-fill: #282c2d;
+  --pet-mouth-fill: #383d3d;
 }
 
-.pet-form--sky {
-  --pet-body-fill: #c6e8f2;
-  --pet-body-line: #79b4c3;
-  --pet-limb-fill: #9ed5e4;
-  --pet-foot-fill: #6eaebe;
-  --pet-eye-fill: #2e505a;
-  --pet-mouth-fill: #47727b;
-  --pet-cheek-fill: #eaa05d;
-  --pet-sprout-fill: #57b6ae;
+.pet-form--chalk {
+  --pet-body-fill: #f6f5f0;
+  --pet-body-line: #3b3b38;
+  --pet-shade-fill: #e9e6df;
+  --pet-limb-fill: #e3e0d8;
+  --pet-foot-fill: #d1cec6;
+  --pet-eye-fill: #282a28;
+  --pet-mouth-fill: #3b3c39;
 }
 
 .pet-body {
   fill: var(--pet-body-fill);
   stroke: var(--pet-body-line);
-  stroke-width: 1.5;
-  transition: fill 0.6s ease, stroke 0.6s ease;
-}
-
-.pet-sprout-stem {
-  stroke: var(--pet-body-line);
-  stroke-width: 1.8;
-  stroke-linecap: round;
-}
-
-.pet-sprout-tip {
-  fill: var(--pet-sprout-fill);
-  stroke: var(--pet-body-line);
-  stroke-width: 1;
+  stroke-width: 1.7;
   transition: fill 0.6s ease, stroke 0.6s ease;
 }
 
@@ -434,33 +419,23 @@ html, body {
 }
 
 .pet-belly {
-  fill: #fffaf1;
-  opacity: 0.58;
+  fill: var(--pet-shade-fill);
+  opacity: 0.42;
 }
 
 .pet-gloss {
   fill: none;
   stroke: #ffffff;
-  stroke-width: 2.4;
-  opacity: 0.68;
+  stroke-width: 2.2;
+  opacity: 0.45;
 }
 
-.pet-glint,
 .pet-eye-sparkle {
   fill: #ffffff;
 }
 
-.pet-glint {
-  opacity: 0.8;
-}
-
 .pet-eye {
   fill: var(--pet-eye-fill);
-}
-
-.pet-cheek {
-  fill: var(--pet-cheek-fill);
-  opacity: 0.76;
 }
 
 .pet-smile {
