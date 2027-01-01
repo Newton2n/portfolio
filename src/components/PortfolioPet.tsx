@@ -31,6 +31,8 @@ const INTERACTION_VOICES = [
   { phrase: "Catch me if you can!", audioSource: "idle-catch-me.mp3" },
 ] as const;
 
+const PET_VOICE_VOLUME = 0.1;
+
 // Different easing per axis bends the straight line into a soft curve.
 const X_EASINGS = [
   "cubic-bezier(0.37, 0.06, 0.3, 1)",
@@ -509,7 +511,6 @@ export default function PortfolioPet() {
           audioRef.current = player;
         }
 
-        player.volume = 0.3;
         player.pause();
         player.onended = () => hideVoiceBubbleAfter(300);
         player.src = `/sounds/pet-voices/${voice.audioSource}`;
@@ -518,6 +519,7 @@ export default function PortfolioPet() {
         } catch {
           // Ignore: some browsers refuse seeking before metadata is ready.
         }
+        player.volume = PET_VOICE_VOLUME;
         const result = player.play();
         if (result && typeof result.catch === "function") {
           result.catch(() => {
