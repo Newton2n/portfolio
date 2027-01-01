@@ -114,7 +114,7 @@ const TRANSFORM_VARIANTS = [
   },
 ] as const;
 
-const PET_VOICE_VOLUME = 0.1;
+const PET_VOICE_VOLUME = 0.7; // 70% of full volume, so it is audible but not startling or annoying.
 
 // Different easing per axis bends the straight line into a soft curve.
 const X_EASINGS = [
@@ -714,6 +714,7 @@ export default function PortfolioPet() {
     let lastGreetEnd = 0;
 
     const petSize = () => xEl.offsetWidth || 36;
+    const perchReach = () => petSize() * 0.22 + 2;
 
     function setBehavior(state: PetBehavior) {
       if (behaviorState === state && rootEl.dataset.behavior === state) return;
@@ -1564,7 +1565,7 @@ export default function PortfolioPet() {
       const size = petSize();
       const bounds = getPetBounds(size);
       const target = {
-        x: side === "left" ? rect.left - size : rect.right,
+        x: side === "left" ? rect.left - size - 2 : rect.right + 2,
         y:
           (edge === "bottom" ? rect.bottom : rect.top) -
           (size * 24) / 64,
@@ -1627,7 +1628,7 @@ export default function PortfolioPet() {
       rootEl.dataset.perchSide = updated.side;
       rootEl.style.setProperty(
         "--perch-reach",
-        `${(updated.side === "left" ? 1 : -1) * (petSize() * 0.22)}px`,
+        `${(updated.side === "left" ? 1 : -1) * perchReach()}px`,
       );
 
       if (behaviorState === "approaching-perch") {
@@ -1778,7 +1779,7 @@ export default function PortfolioPet() {
       rootEl.dataset.perchSide = perchTarget.side;
       rootEl.style.setProperty(
         "--perch-reach",
-        `${(perchTarget.side === "left" ? 1 : -1) * (petSize() * 0.22)}px`,
+        `${(perchTarget.side === "left" ? 1 : -1) * perchReach()}px`,
       );
       setBehavior("hanging");
       rootEl.dataset.perchPose =
